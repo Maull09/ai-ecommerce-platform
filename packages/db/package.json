@@ -1,0 +1,5 @@
+{
+  "name": "@fieldwork/db",
+  "private": true,
+  "type": "module"
+}

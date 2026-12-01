@@ -1,0 +1,37 @@
+{
+  "name": "fieldwork-local",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.30.3",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "db": "tsx packages/db/migrate.ts",
+    "test": "tsx --test tests/integration/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "next build apps/web --webpack",
+    "e2e": "playwright test",
+    "load": "docker compose --profile load run --rm k6"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "fastify": "^5.7.0",
+    "lucide-react": "^0.577.0",
+    "next": "^16.4.0",
+    "nodemailer": "^10.6.2",
+    "pg": "^8.16.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "@types/node": "^22.15.0",
+    "@types/nodemailer": "^7.0.0",
+    "@types/pg": "^8.15.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3"
+  }
+}

@@ -1,0 +1,121 @@
+import { test, expect } from "@playwright/test";
+
+test("filter, sort, compare two pack sizes and revisit gear on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByLabel("Sort by").selectOption("price-asc");
+  await expect(page.locator("article").first()).toContainText("Ember Camp Mug");
+  await page.getByLabel("Sort by").selectOption("price-desc");
+  await expect(page.locator("article").first()).toContainText(
+    "Juniper Dome Tent",
+  );
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await page.getByLabel("Capacity (liters)").fill("20");
+  await page.getByLabel("Laptop fit").selectOption("15");
+  await page.getByLabel("Waterproof shell").check();
+  await page.getByLabel("In stock only").check();
+  await expect(page.locator("article")).toHaveCount(1);
+  const box = page.getByLabel("Search gear");
+  await box.fill("ridg");
+  await expect(
+    page.getByRole("list", { name: "Search suggestions" }),
+  ).toBeVisible();
+  await box.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  const panel = page.getByRole("dialog");
+  await expect(panel).toContainText("Ridgeline Rolltop");
+  await panel.getByText("Size and fit guide").click();
+  await expect(panel).toContainText("40–48 cm");
+  await panel
+    .getByRole("button", { name: "Compare variant", exact: true })
+    .click();
+  await panel
+    .getByRole("combobox", { name: "Variant", exact: true })
+    .selectOption("summit-large");
+  await panel
+    .getByRole("button", { name: "Compare variant", exact: true })
+    .click();
+  await panel.getByRole("button", { name: "Compare selected (2/3)" }).click();
+  await expect(panel.getByRole("table")).toContainText("16 inches");
+  await expect(panel.getByRole("table")).toContainText("15 inches");
+  await page.keyboard.press("Escape");
+  await page.reload();
+  const recent = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Recently viewed" }) })
+    .last();
+  await expect(
+    recent.getByRole("button", { name: "Ridgeline Rolltop", exact: true }),
+  ).toHaveCount(1);
+  await box.fill("hyd");
+  await page.getByRole("button", { name: "Hydration category" }).click();
+  await expect(page.locator("article")).toHaveCount(1);
+  await expect(page.locator("article")).toContainText("Mesa Canteen");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("a customer saves an address, purchases, reviews and buys again from another session", async ({
+  page,
+  browser,
+}) => {
+  const email = "shopper-" + crypto.randomUUID() + "@example.test",
+    password = "local-test-walking";
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add Ember Camp Mug to bag" }).click();
+  await page.getByRole("button", { name: "Account", exact: true }).click();
+  let panel = page.getByRole("dialog");
+  await panel.getByRole("button", { name: "Create an account" }).click();
+  await panel.getByLabel("Email", { exact: true }).fill(email);
+  await panel.getByLabel("Password").fill(password);
+  await panel
+    .getByRole("button", { name: "Create account", exact: true })
+    .click();
+  await panel.getByLabel("New delivery address").fill("18 Valley Road");
+  await panel.getByRole("button", { name: "Save address" }).click();
+  await panel.getByRole("button", { name: "Use for checkout" }).click();
+  await expect(panel.getByLabel("Delivery address")).toHaveValue(
+    "18 Valley Road",
+  );
+  await panel.getByRole("button", { name: "Review total" }).click();
+  await panel.getByRole("button", { name: "Continue to payment" }).click();
+  await panel.getByRole("button", { name: "Approve payment" }).click();
+  await expect(panel.locator(".order")).toContainText("paid");
+  const device = await browser.newContext({ baseURL: "http://127.0.0.1:3100" });
+  try {
+    const next = await device.newPage();
+    await next.goto("/");
+    await next.getByRole("button", { name: "Account", exact: true }).click();
+    panel = next.getByRole("dialog");
+    await panel.getByLabel("Email", { exact: true }).fill(email);
+    await panel.getByLabel("Password").fill(password);
+    await panel.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(panel).toContainText("18 Valley Road");
+    await panel.getByRole("button", { name: "Buy again" }).click();
+    await expect(panel.getByRole("status")).toContainText("ember-cream-350");
+    await next.keyboard.press("Escape");
+    await next
+      .getByRole("button", { name: "Ember Camp Mug", exact: true })
+      .click();
+    await panel.getByLabel("Your rating").selectOption("5");
+    await panel.getByLabel("Your review").fill("Fits in my trail kitchen.");
+    await panel.getByRole("button", { name: "Save review" }).click();
+    await expect(panel.getByRole("blockquote").first()).toContainText(
+      "Fits in my trail kitchen.",
+    );
+    await next.keyboard.press("Escape");
+    await next.getByRole("button", { name: "Account", exact: true }).click();
+    await panel.getByRole("button", { name: "Sign out" }).click();
+    await expect(
+      panel.getByRole("button", { name: "Sign in", exact: true }),
+    ).toBeVisible();
+    await expect(panel).not.toContainText("18 Valley Road");
+  } finally {
+    await device.close();
+  }
+});

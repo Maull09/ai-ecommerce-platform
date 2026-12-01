@@ -1,0 +1,5 @@
+{
+  "name": "@fieldwork/payment-simulator",
+  "private": true,
+  "type": "module"
+}

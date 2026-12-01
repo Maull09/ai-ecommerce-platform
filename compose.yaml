@@ -1,0 +1,39 @@
+name: fieldwork
+services:
+  db:
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    environment:
+      POSTGRES_USER: fieldwork
+      POSTGRES_PASSWORD: fieldwork
+      POSTGRES_DB: fieldwork
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fieldwork"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  mail:
+    image: axllent/mailpit:v1.27@sha256:e22dce5b36f93c77082e204a3942fb6b283b7896e057458400a4c88344c3df68
+    ports: ["127.0.0.1:51025:1025", "127.0.0.1:58025:8025"]
+  ollama:
+    image: ollama/ollama:0.40.19@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
+    ports: ["127.0.0.1:11435:11434"]
+    volumes: ["models:/root/.ollama"]
+  k6:
+    image: grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e
+    profiles: ["load"]
+    volumes: ["./tests/load:/suite:ro"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    environment:
+      BASE_URL: http://host.docker.internal:3100
+      K6_OTEL_GRPC_EXPORTER_ENDPOINT: observe:4317
+      K6_OTEL_GRPC_EXPORTER_INSECURE: "true"
+    command: ["run", "/suite/catalog.js"]
+  observe:
+    image: grafana/otel-lgtm:latest
+    profiles: ["observe"]
+    ports: ["127.0.0.1:53000:3000"]
+volumes:
+  database:
+  models:

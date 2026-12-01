@@ -1,0 +1,66 @@
+export type Product = {
+  product_code: string;
+  sku: string;
+  name: string;
+  color: string;
+  category: string;
+  specs: string;
+  image: string;
+  cents: number;
+  available: number;
+  published: boolean;
+  capacity_l?: string | null;
+  laptop_inches?: string | null;
+  waterproof?: boolean | null;
+  torso_min_cm?: number | null;
+  torso_max_cm?: number | null;
+};
+export type Line = Product & { quantity: number };
+export type Cart = {
+  items: Line[];
+  version: number;
+  delivery?: { email: string; address: string; shipping: string };
+};
+export type Summary = {
+  items: Line[];
+  total: number;
+  subtotal: number;
+  freight: number;
+  tax: number;
+  currency: string;
+};
+export type Order = {
+  id: string;
+  status: string;
+  summary: Summary;
+  carrier?: string;
+  tracking?: string;
+};
+export const money = (n: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: n % 100 ? 2 : 0,
+    minimumFractionDigits: n % 100 ? 2 : 0,
+  }).format(n / 100);
+export async function api<T = any>(path: string, body?: unknown): Promise<T> {
+  const res = await fetch(path, {
+    cache: "no-store",
+    ...(body === undefined
+      ? {}
+      : {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    throw new Error(
+      error.error ?? "The shop could not complete that request. Try again.",
+    );
+  }
+  return res.json();
+}
+export const problem = (e: unknown) =>
+  e instanceof Error ? e.message : "Please try again.";

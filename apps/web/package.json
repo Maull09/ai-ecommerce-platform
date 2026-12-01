@@ -1,0 +1,5 @@
+{
+  "name": "@fieldwork/web",
+  "private": true,
+  "type": "module"
+}

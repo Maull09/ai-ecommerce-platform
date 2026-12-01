@@ -1,0 +1,5 @@
+{
+  "name": "@fieldwork/worker",
+  "private": true,
+  "type": "module"
+}

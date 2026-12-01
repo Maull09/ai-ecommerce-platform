@@ -1,0 +1,1 @@
+{"extends":"../../tsconfig.json","compilerOptions":{"jsx":"react-jsx","plugins":[{"name":"next"}],"incremental":true,"isolatedModules":true,"resolveJsonModule":true},"include":["next-env.d.ts","app/**/*.ts","app/**/*.tsx","components/**/*.ts","components/**/*.tsx",".next/types/**/*.ts",".next/dev/types/**/*.ts"],"exclude":["node_modules"]}
