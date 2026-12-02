@@ -1,3 +1,4 @@
+import { Timeline } from "./Timeline";
 import { useEffect, useState } from "react";
 import { api, money, problem, type Cart, type Order } from "./client";
 
@@ -12,7 +13,12 @@ export function BuyAgain({
 }) {
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
-  if (!["paid", "shipped"].includes(order.status)) return null;
+  if (
+    !["paid", "shipped", "ready", "delivered", "collected"].includes(
+      order.status,
+    )
+  )
+    return null;
   async function repeat() {
     setBusy(true);
     try {
@@ -54,9 +60,19 @@ export function BuyAgain({
   );
 }
 
+import {
+  AccountSettings,
+  AddressEditor,
+  ForgotPassword,
+  type Address,
+  type Session,
+} from "./AccountSettings";
 type Profile = {
+  verified: boolean;
+  points: number;
+  sessions: Session[];
   email: string | null;
-  addresses: { id: string; address: string }[];
+  addresses: Address[];
 };
 export function CustomerPanel({
   bag,
@@ -156,10 +172,18 @@ export function CustomerPanel({
           >
             {mode === "login" ? "Create an account" : "Use an existing account"}
           </button>
+          <ForgotPassword />
         </>
       ) : (
         <>
-          <p>{profile.email}</p>
+          <p>
+            {profile.email} · {profile.points} loyalty points
+          </p>
+          <AccountSettings
+            verified={profile.verified}
+            sessions={profile.sessions}
+            reload={load}
+          />
           <button
             disabled={busy}
             onClick={() => run(() => identity("logout", {}))}
@@ -169,7 +193,18 @@ export function CustomerPanel({
           <h3>Delivery addresses</h3>
           {profile.addresses.map((a) => (
             <div key={a.id} className="order">
-              <p>{a.address}</p>
+              <p>
+                {a.label && a.label + " · "}
+                {a.address}
+                {a.is_default ? " · Default" : ""}
+              </p>
+              <AddressEditor
+                address={a}
+                reload={async () => {
+                  await load();
+                  await refresh();
+                }}
+              />
               <button
                 disabled={busy}
                 onClick={() =>
@@ -177,7 +212,10 @@ export function CustomerPanel({
                     await api("/shop/delivery", {
                       email: profile.email,
                       address: a.address,
-                      shipping: bag.delivery?.shipping ?? "standard",
+                      shipping:
+                        bag.delivery?.shipping === "express"
+                          ? "express"
+                          : "standard",
                     });
                     await refresh();
                     openBag();
@@ -217,6 +255,7 @@ export function CustomerPanel({
               <small>
                 {o.id.slice(0, 8)} · {money(o.summary.total)} · {o.status}
               </small>
+              <Timeline order={o} />
               <BuyAgain order={o} bag={bag} refresh={refresh} />
             </div>
           ))}

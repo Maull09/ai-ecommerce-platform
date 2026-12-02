@@ -27,6 +27,15 @@ Choose **Account** to register with an email and password on the local server. S
 
 Use **Filters** to narrow gear by capacity, laptop fit, waterproof shell, and stock. Choose **Compare variant** on up to three items in the catalog or product details. Pack details include sizing instructions and sample torso measurements. Recently viewed gear stays in the current tab. A paid or shipped account order unlocks one editable review per product. **Buy again** adds available lines at current prices for a new checkout.
 
+## Account, discovery, and fulfillment demos
+
+- Open **Account → Account security** to verify your email, change your password, or sign out another browser. Registration and password recovery send single-use links to Mailpit. Reset links last 20 minutes and signing in again is required after a reset. Edit saved addresses to give one a label or make it the checkout default.
+- Open a category directly at `/category/Packs`. In Ridgeline Rolltop details, select a variant, copy its link, or zoom in on the pack interior, strap, and sleeve. Questions and staff answers follow the selected SKU. Chat includes a separate, editable handoff preview for the staff queue.
+- For semantic search, run `docker compose exec ollama ollama pull all-minilm` once. Turn on **Search by intended use** and try “carrying a laptop on a rainy commute” with a $100 budget. Ollama computes embeddings locally. PostgreSQL caches catalog vectors by model and product description. The first search indexes missing descriptions. Keyword search and spelling suggestions also work with Ollama stopped.
+- Apply `TRAIL10` at checkout for 10% off merchandise. Accounts earn one point per whole dollar of merchandise paid after discounts and redemption. Each point is worth one cent on a future order. Checkout reserves redeemed points. Declined or expired payments return them. Staff can issue a full simulated refund, which restores redeemed points and reverses earnings.
+- Choose a delivery zone or free pickup from either local demo counter. Estimates use calendar days. A cart containing a preorder ships or becomes ready for pickup after the latest release date. The seeded 32 L Switchback has a limited allocation and a release 30 days after first seeding. Staff can set release dates on other variants.
+- In **Staff workspace**, reply to product questions and chat handoffs, mark shipments delivered, or mark pickup orders ready and then collected. Ready orders send a pickup email. Order history and private tracking pages show recorded status changes. Earlier orders retain their original placement time and current status.
+
 ## Try the purchase journey
 
 1. Open **Ask the field guide** and ask “Find a waterproof pack under $100.” Then ask “Add one blue 20 L Ridgeline Rolltop to my bag.” Chat and storefront share the bag.

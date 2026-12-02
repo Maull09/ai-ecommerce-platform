@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { semanticSearch } from "../../../../packages/commerce/src/discovery.ts";
 import { search } from "../../../../packages/commerce/src/catalog.ts";
 import {
   cart,
@@ -33,6 +34,12 @@ export function mountMcp(app: FastifyInstance) {
             .describe(
               "Product type, color or feature, for example waterproof backpack. Omit prices and conversational words.",
             ),
+          semantic: z
+            .boolean()
+            .optional()
+            .describe(
+              "Use local embeddings to find gear by activities or intended use.",
+            ),
           capacity: z
             .number()
             .positive()
@@ -55,9 +62,17 @@ export function mountMcp(app: FastifyInstance) {
             .describe("Maximum price in dollars. For under $100, pass 100."),
         },
       },
-      async ({ query, maxPriceUsd, capacity, laptop, waterproof, sort }) =>
+      async ({
+        query,
+        maxPriceUsd,
+        capacity,
+        laptop,
+        waterproof,
+        sort,
+        semantic,
+      }) =>
         content(
-          await search({
+          await (semantic ? semanticSearch : search)({
             query,
             capacity,
             laptop,

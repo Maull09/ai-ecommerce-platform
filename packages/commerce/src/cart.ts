@@ -3,17 +3,35 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { pool, transaction } from "../../db/index.ts";
 import { ShopError } from "./catalog.ts";
+import { benefits } from "./benefits.ts";
+import { estimate, pickupLocations } from "./delivery.ts";
 export const cartChange = z.object({
   sku: z.string().min(1).max(100),
   quantity: z.number().int().min(0).max(30),
   version: z.number().int().nonnegative(),
   requestId: z.string().uuid(),
 });
-export const deliveryInput = z.object({
-  email: z.string().email().max(250),
-  address: z.string().trim().min(5).max(400),
-  shipping: z.enum(["standard", "express"]),
-});
+export const deliveryInput = z
+  .object({
+    email: z.string().email().max(250),
+    address: z.string().trim().max(400).default(""),
+    shipping: z.enum(["standard", "express", "pickup"]),
+    zone: z.enum(["local", "regional"]).default("local"),
+    pickup: z.enum(pickupLocations).optional(),
+    promo: z
+      .string()
+      .trim()
+      .max(40)
+      .transform((v) => v.toUpperCase())
+      .optional(),
+    points: z.coerce.number().int().min(0).max(10000000).optional(),
+  })
+  .refine((v) => v.shipping === "pickup" || v.address.length >= 5, {
+    message: "Enter a delivery address.",
+  })
+  .refine((v) => v.shipping !== "pickup" || Boolean(v.pickup), {
+    message: "Choose a pickup location.",
+  });
 export async function guestRow(db: PoolClient, guest: string) {
   const { rows } = await db.query(
     "SELECT * FROM guests WHERE id=$1 FOR UPDATE",
@@ -32,6 +50,7 @@ export type Line = {
   quantity: number;
   available: number;
   published: boolean;
+  release_date?: string | null;
 };
 export async function lines(
   db: PoolClient,
@@ -39,29 +58,57 @@ export async function lines(
   lock = false,
 ): Promise<Line[]> {
   const { rows } = await db.query(
-    "SELECT * FROM variants WHERE sku=ANY($1) ORDER BY sku" +
+    "SELECT *,release_date::text AS release_date FROM variants WHERE sku=ANY($1) ORDER BY sku" +
       (lock ? " FOR UPDATE" : ""),
     [Object.keys(cart)],
   );
   return rows.map((row) => ({ ...row, quantity: cart[row.sku] }));
 }
-export function totals(items: Line[], shipping: string) {
+export function totals(
+  items: Line[],
+  shipping: string,
+  discount = 0,
+  redeemed = 0,
+) {
   const subtotal = items.reduce((sum, p) => sum + p.cents * p.quantity, 0);
-  const freight = shipping === "express" ? 1200 : subtotal >= 7500 ? 0 : 500;
-  const tax = Math.round(subtotal * 0.05);
+  const freight =
+    shipping === "pickup"
+      ? 0
+      : shipping === "express"
+        ? 1200
+        : subtotal >= 7500
+          ? 0
+          : 500;
+  const tax = Math.round((subtotal - discount) * 0.05);
   return {
     items: items.map(({ available, published, ...line }) => line),
     subtotal,
     freight,
     tax,
-    total: subtotal + freight + tax,
+    discount,
+    redeemed,
+    total: subtotal - discount - redeemed + freight + tax,
     currency: "USD",
   };
 }
 export async function cart(guest: string) {
   return transaction(async (db) => {
     const customer = await guestRow(db, guest);
+    const profile = (
+      await db.query(
+        "SELECT c.email,c.points,a.address FROM customers c LEFT JOIN customer_addresses a ON a.shopper=c.shopper AND a.is_default WHERE c.shopper=$1",
+        [guest],
+      )
+    ).rows[0];
     return {
+      points: profile?.points ?? 0,
+      defaultDelivery: profile?.address
+        ? {
+            email: profile.email,
+            address: profile.address,
+            shipping: "standard",
+          }
+        : null,
       version: customer.version,
       items: await lines(db, customer.cart),
       delivery: customer.delivery,
@@ -120,6 +167,25 @@ export async function saveDelivery(guest: string, data: unknown) {
     [guest, delivery],
   );
 }
+export async function priceBag(
+  db: PoolClient,
+  guest: string,
+  items: Line[],
+  delivery: z.infer<typeof deliveryInput>,
+) {
+  const subtotal = items.reduce((sum, p) => sum + p.quantity * p.cents, 0);
+  const { discount, redeemed } = await benefits(db, guest, subtotal, delivery);
+  const release = items
+    .map((i) => i.release_date ?? "")
+    .sort()
+    .pop();
+  return {
+    ...totals(items, delivery.shipping, discount, redeemed),
+    estimate: estimate(delivery, release),
+    promo: delivery.promo ?? "",
+    shipping: delivery.shipping,
+  };
+}
 export async function quote(guest: string) {
   return transaction(async (db) => {
     const customer = await guestRow(db, guest);
@@ -129,7 +195,7 @@ export async function quote(guest: string) {
     if (!items.length) throw new ShopError(409, "Your bag is empty.");
     if (items.some((p) => !p.published || p.quantity > p.available))
       throw new ShopError(409, "An item is unavailable. Update your bag.");
-    const summary = totals(items, customer.delivery.shipping);
+    const summary = await priceBag(db, guest, items, customer.delivery);
     const id = randomUUID();
     const { rows } = await db.query(
       "INSERT INTO quotes VALUES($1,$2,$3,$4,$5,now()+interval '10 minutes') RETURNING expires",

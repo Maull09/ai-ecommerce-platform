@@ -12,12 +12,13 @@ import {
 } from "../../../../packages/commerce/src/local.ts";
 import { pool, transaction } from "../../../../packages/db/index.ts";
 import { ShopError } from "../../../../packages/commerce/src/catalog.ts";
-import { ship } from "../../../../packages/commerce/src/orders.ts";
+import {
+  ship,
+  progressOrder,
+} from "../../../../packages/commerce/src/orders.ts";
 const image = z
   .string()
-  .regex(
-    /^\/(gear\/(summit|canteen|sling)\.jpg|shop\/images\/[a-f0-9-]{36}\.jpg)$/,
-  );
+  .regex(/^\/(gear\/[a-z0-9-]+\.jpg|shop\/images\/[a-f0-9-]{36}\.jpg)$/);
 const variant = z.object({
   product_code: z.string().regex(/^[a-z0-9-]{1,80}$/),
   sku: z.string().regex(/^[a-z0-9-]{1,80}$/),
@@ -29,6 +30,11 @@ const variant = z.object({
   cents: z.number().int().positive().max(10000000),
   available: z.number().int().min(0).max(1000000),
   published: z.boolean(),
+  releaseDate: z.string().date().nullable().optional(),
+  gallery: z
+    .array(z.object({ image, label: z.string().trim().min(1).max(100) }))
+    .max(12)
+    .optional(),
   expectedAvailable: z.number().int().optional(),
 });
 function staff(req: FastifyRequest) {
@@ -53,8 +59,22 @@ export function staffRoutes(app: FastifyInstance) {
   app.get("/shop/staff/state", async (req) => {
     staff(req);
     return {
+      promotions: (await pool.query("SELECT * FROM promotions ORDER BY code"))
+        .rows,
+      questions: (
+        await pool.query(
+          "SELECT id,sku,question FROM product_questions WHERE answer IS NULL ORDER BY created LIMIT 100",
+        )
+      ).rows,
+      handoffs: (
+        await pool.query(
+          "SELECT id,excerpt FROM handoffs WHERE reply IS NULL ORDER BY created LIMIT 100",
+        )
+      ).rows,
       variants: (
-        await pool.query("SELECT * FROM variants ORDER BY name,sku LIMIT 250")
+        await pool.query(
+          "SELECT *,release_date::text AS release_date FROM variants ORDER BY name,sku LIMIT 250",
+        )
       ).rows,
       orders: (
         await pool.query(
@@ -97,6 +117,16 @@ export function staffRoutes(app: FastifyInstance) {
       );
       if (!changed.rowCount)
         throw new ShopError(409, "Inventory changed. Reload before saving.");
+      if (v.releaseDate !== undefined)
+        await db.query("UPDATE variants SET release_date=$2 WHERE sku=$1", [
+          v.sku,
+          v.releaseDate,
+        ]);
+      if (v.gallery)
+        await db.query("UPDATE variants SET gallery=$2 WHERE sku=$1", [
+          v.sku,
+          JSON.stringify(v.gallery),
+        ]);
       await db.query(
         "INSERT INTO staff_log(actor,sku,change) VALUES('local-staff',$1,$2)",
         [v.sku, v],
@@ -130,6 +160,55 @@ export function staffRoutes(app: FastifyInstance) {
     } catch {
       throw new ShopError(404, "Image not found.");
     }
+  });
+  app.post("/shop/staff/promotion", async (req) => {
+    staff(req);
+    const { code, percent, active } = z
+      .object({
+        code: z
+          .string()
+          .trim()
+          .toUpperCase()
+          .regex(/^[A-Z0-9-]{2,40}$/),
+        percent: z.number().int().min(1).max(100),
+        active: z.boolean(),
+      })
+      .parse(req.body);
+    await pool.query(
+      "INSERT INTO promotions VALUES($1,$2,$3) ON CONFLICT(code) DO UPDATE SET percent=excluded.percent,active=excluded.active",
+      [code, percent, active],
+    );
+    return { ok: true };
+  });
+  app.post("/shop/staff/progress", async (req) => {
+    staff(req);
+    const { id, status } = z
+      .object({
+        id: z.string().uuid(),
+        status: z.enum(["ready", "collected", "delivered", "refunded"]),
+      })
+      .parse(req.body);
+    await progressOrder(id, status);
+    return { ok: true };
+  });
+  app.post("/shop/staff/respond", async (req) => {
+    staff(req);
+    const { kind, id, reply } = z
+      .object({
+        kind: z.enum(["question", "handoff"]),
+        id: z.string().uuid(),
+        reply: z.string().trim().min(1).max(1500),
+      })
+      .parse(req.body);
+    const updated = await pool.query(
+      kind === "question"
+        ? "UPDATE product_questions SET answer=$2 WHERE id=$1 AND answer IS NULL"
+        : "UPDATE handoffs SET reply=$2 WHERE id=$1 AND reply IS NULL",
+      [id, reply],
+    );
+    if (!updated.rowCount)
+      throw new ShopError(409, "This request has already been handled.");
+    return { ok: true };
   });
   app.post("/shop/staff/ship", async (req) => {
     staff(req);

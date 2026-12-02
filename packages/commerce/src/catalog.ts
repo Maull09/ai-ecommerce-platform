@@ -32,7 +32,7 @@ export async function search(input: z.input<typeof filters>, after?: string) {
     "price-desc": "(-cents),name,sku",
   }[f.sort];
   const result = await pool.query(
-    `SELECT * FROM variants WHERE published
+    `SELECT *,release_date::text AS release_date FROM variants WHERE published
     AND ($1='' OR to_tsvector('simple',name || ' ' || category || ' ' || color || ' ' || specs) @@ plainto_tsquery('simple',$1))
     AND ($2='' OR category=$2) AND ($3::int IS NULL OR cents<=$3)
     AND ($4='all' OR available>0)

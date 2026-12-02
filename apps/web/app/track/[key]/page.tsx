@@ -1,3 +1,4 @@
+import { Timeline } from "../../../components/Timeline";
 import { money, type Order } from "../../../components/client";
 export const dynamic = "force-dynamic";
 export default async function Track({
@@ -28,6 +29,7 @@ export default async function Track({
             ))}
           </ul>
           <p>Total {money(order.summary.total)}</p>
+          <Timeline order={order} />
           {order.tracking && (
             <p>
               {order.carrier} · {order.tracking}

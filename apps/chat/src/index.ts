@@ -229,6 +229,12 @@ app.post("/assistant/turn", async (r, reply) => {
             answer =
               "Your order total is " +
               dollars(quote.total) +
+              (quote.discount
+                ? " after " + dollars(quote.discount) + " in promotion savings"
+                : "") +
+              (quote.redeemed
+                ? " and " + dollars(quote.redeemed) + " in loyalty credit"
+                : "") +
               ", including " +
               dollars(quote.freight) +
               " shipping and " +

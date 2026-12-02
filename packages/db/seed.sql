@@ -16,6 +16,12 @@ INSERT INTO variants(product_code,sku,name,category,color,specs,image,cents,avai
 ('beacon','beacon-charcoal-400','Beacon Camp Lantern','Lighting','Charcoal gray','400 lumens · USB-C rechargeable · 8 hours on high','/gear/beacon.jpg',4600,7,true)
 ON CONFLICT DO NOTHING;
 
+INSERT INTO variants(product_code,sku,name,category,color,specs,image,cents,available,published,release_date)
+VALUES ('switchback','switchback-ochre-32','Switchback Daypack','Packs','Ochre yellow','32 L · Hydration sleeve · Extended back panel','/gear/switchback.jpg',8200,12,true,CURRENT_DATE+30)
+ON CONFLICT DO NOTHING;
+
+UPDATE variants SET gallery='[{"image":"/gear/ridgeline-interior.jpg","label":"Interior compartments"},{"image":"/gear/ridgeline-strap.jpg","label":"Shoulder strap adjustment"},{"image":"/gear/ridgeline-sleeve.jpg","label":"Padded laptop sleeve"}]' WHERE sku IN ('summit-navy','summit-large') AND gallery='[]';
+
 INSERT INTO fit_guides(sku,torso_min_cm,torso_max_cm) VALUES
 ('summit-navy',40,48), ('summit-large',45,54),
 ('switchback-ochre-16',38,46), ('switchback-ochre-24',42,52)

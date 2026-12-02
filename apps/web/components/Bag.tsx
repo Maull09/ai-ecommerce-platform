@@ -1,5 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
+import {
+  estimate,
+  pickupLocations,
+} from "../../../packages/commerce/src/delivery";
+import { Timeline } from "./Timeline";
+import { preorder } from "./client";
 import { BuyAgain } from "./CustomerPanel";
 import { Minus, Plus } from "lucide-react";
 import {
@@ -22,6 +28,19 @@ export function Bag({
   onUpdate: () => Promise<void>;
   initialQuote?: (Summary & { id: string }) | null;
 }) {
+  const [shipping, setShipping] = useState(
+    bag.delivery?.shipping ?? "standard",
+  );
+  const delivery = bag.delivery ?? bag.defaultDelivery;
+  const [zone, setZone] = useState(bag.delivery?.zone ?? "local");
+  const release = bag.items
+    .map((i) => i.release_date?.slice(0, 10) ?? "")
+    .sort()
+    .pop();
+  function windowFor(method: string) {
+    const w = estimate({ shipping: method, zone }, release);
+    return w.from === w.to ? w.from : w.from + " to " + w.to;
+  }
   const [quote, setQuote] = useState<(Summary & { id: string }) | null>(
     initialQuote,
   );
@@ -70,43 +89,63 @@ export function Bag({
     <section className="bag">
       <h3>Your bag</h3>
       {!bag.items.length && <p className="muted">Your bag is empty.</p>}
-      {bag.items.map((p) => (
-        <div className="bagline" key={p.sku}>
-          <img src={p.image} alt="" />
-          <div>
-            <strong>{p.name}</strong>
-            <small>
-              {p.color} · {p.specs.split(" · ")[0]}
-            </small>
-            <div className="stepper">
-              <button
-                aria-label={"Remove one " + p.name}
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    setQuote(null);
-                    await change(p, p.quantity - 1);
-                  })
-                }
-              >
-                <Minus size={14} />
-              </button>
-              {p.quantity}
-              <button
-                aria-label={"Add one " + p.name}
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    setQuote(null);
-                    await change(p, p.quantity + 1);
-                  })
-                }
-              >
-                <Plus size={14} />
-              </button>
-            </div>
-          </div>
-          <b>{money(p.quantity * p.cents)}</b>
+      {[false, true].map((upcoming) => (
+        <div key={String(upcoming)}>
+          {upcoming && bag.items.some(preorder) && (
+            <>
+              <h4>Preorders</h4>
+              <p>
+                Pay at checkout. An order with preorder items is fulfilled
+                together after release.
+              </p>
+            </>
+          )}
+          {bag.items
+            .filter((p) => preorder(p) === upcoming)
+            .map((p) => (
+              <div className="bagline" key={p.sku}>
+                <img src={p.image} alt="" />
+                <div>
+                  <strong>{p.name}</strong>
+                  {upcoming && (
+                    <small>
+                      Expected release {p.release_date?.slice(0, 10)}
+                    </small>
+                  )}
+                  <small>
+                    {p.color} · {p.specs.split(" · ")[0]}
+                  </small>
+                  <div className="stepper">
+                    <button
+                      aria-label={"Remove one " + p.name}
+                      disabled={busy}
+                      onClick={() =>
+                        run(async () => {
+                          setQuote(null);
+                          await change(p, p.quantity - 1);
+                        })
+                      }
+                    >
+                      <Minus size={14} />
+                    </button>
+                    {p.quantity}
+                    <button
+                      aria-label={"Add one " + p.name}
+                      disabled={busy}
+                      onClick={() =>
+                        run(async () => {
+                          setQuote(null);
+                          await change(p, p.quantity + 1);
+                        })
+                      }
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                </div>
+                <b>{money(p.quantity * p.cents)}</b>
+              </div>
+            ))}
         </div>
       ))}
       {bag.items.length > 0 && (
@@ -129,31 +168,81 @@ export function Bag({
               name="email"
               type="email"
               required
-              defaultValue={bag.delivery?.email}
+              defaultValue={delivery?.email}
             />
           </label>
-          <label>
-            Delivery address
-            <textarea
-              name="address"
-              minLength={5}
-              maxLength={400}
-              required
-              defaultValue={bag.delivery?.address}
-            />
-          </label>
+          {shipping !== "pickup" && (
+            <label>
+              Delivery address
+              <textarea
+                name="address"
+                minLength={5}
+                maxLength={400}
+                required
+                defaultValue={delivery?.address}
+              />
+            </label>
+          )}
           <label>
             Shipping
             <select
               name="shipping"
-              defaultValue={bag.delivery?.shipping ?? "standard"}
+              value={shipping}
+              onChange={(e) => setShipping(e.target.value)}
             >
               <option value="standard">
-                Standard · $5, free at $75 or more
+                Standard · $5, free at $75 or more · {windowFor("standard")}
               </option>
-              <option value="express">Express · $12</option>
+              <option value="express">
+                Express · $12 · {windowFor("express")}
+              </option>
+              <option value="pickup">
+                Store pickup · Free · {windowFor("pickup")}
+              </option>
             </select>
           </label>
+          {shipping === "pickup" ? (
+            <label>
+              Pickup location
+              <select name="pickup" defaultValue={bag.delivery?.pickup}>
+                {pickupLocations.map((place) => (
+                  <option key={place}>{place}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label>
+              Destination zone
+              <select
+                name="zone"
+                value={zone}
+                onChange={(e) => setZone(e.target.value)}
+              >
+                <option value="local">Local area</option>
+                <option value="regional">Regional</option>
+              </select>
+            </label>
+          )}
+          <label>
+            Promotion code
+            <input
+              name="promo"
+              defaultValue={bag.delivery?.promo}
+              maxLength={40}
+            />
+          </label>
+          {(bag.points ?? 0) > 0 && (
+            <label>
+              Redeem points ({bag.points} available, 1 point = $0.01)
+              <input
+                type="number"
+                name="points"
+                min="0"
+                max={bag.points}
+                defaultValue={bag.delivery?.points ?? 0}
+              />
+            </label>
+          )}
           <button className="primary" disabled={busy}>
             Review total
           </button>
@@ -162,6 +251,24 @@ export function Bag({
       {quote && bag.items.length > 0 && (
         <div className="review">
           <h3>Order review</h3>
+          {quote.estimate && (
+            <p>
+              {quote.shipping === "pickup"
+                ? "Estimated pickup at " + quote.estimate.pickup
+                : "Estimated arrival"}{" "}
+              · {quote.estimate.from} to {quote.estimate.to}
+            </p>
+          )}
+          {!!quote.discount && (
+            <p>
+              {quote.promo} savings <b>−{money(quote.discount)}</b>
+            </p>
+          )}
+          {!!quote.redeemed && (
+            <p>
+              Loyalty credit <b>−{money(quote.redeemed)}</b>
+            </p>
+          )}
           <p>
             Items <b>{money(quote.subtotal)}</b>
           </p>
@@ -237,6 +344,7 @@ export function Bag({
                   await onUpdate();
                 }}
               />
+              <Timeline order={o} />
               {o.tracking && (
                 <small>
                   {o.carrier} · {o.tracking}

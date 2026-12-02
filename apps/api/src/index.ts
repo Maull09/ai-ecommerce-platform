@@ -15,6 +15,7 @@ import {
   checkout,
   orders,
   settle,
+  timelineSQL,
 } from "../../../packages/commerce/src/orders.ts";
 import {
   filters,
@@ -31,6 +32,10 @@ import {
   same,
   sign,
 } from "../../../packages/commerce/src/local.ts";
+import {
+  semanticSearch,
+  correction,
+} from "../../../packages/commerce/src/discovery.ts";
 import { server } from "./http/server.ts";
 import { staffRoutes } from "./http/staff.ts";
 import { mountMcp } from "./mcp/index.ts";
@@ -66,6 +71,12 @@ app.get("/shop/products", async (r) => {
     .parse(r.query);
   return search(filters.parse(r.query), after);
 });
+app.get("/shop/semantic", async (r) => semanticSearch(filters.parse(r.query)));
+app.get("/shop/correction", async (r) => ({
+  suggestion: await correction(
+    z.object({ query: z.string().min(1).max(160) }).parse(r.query).query,
+  ),
+}));
 app.get("/shop/categories", async () =>
   (
     await pool.query(
@@ -77,7 +88,7 @@ app.get("/shop/product/:code", async (r) => {
   const { code } = z.object({ code: z.string().max(80) }).parse(r.params);
   return (
     await pool.query(
-      "SELECT v.*,f.torso_min_cm,f.torso_max_cm FROM variants v LEFT JOIN fit_guides f USING(sku) WHERE published AND product_code=$1 ORDER BY cents,sku",
+      "SELECT v.*,v.release_date::text AS release_date,f.torso_min_cm,f.torso_max_cm FROM variants v LEFT JOIN fit_guides f USING(sku) WHERE published AND product_code=$1 ORDER BY cents,sku",
       [code],
     )
   ).rows;
@@ -118,7 +129,7 @@ app.get("/shop/track/:key", async (r) => {
   const { key } = z.object({ key: z.string().uuid() }).parse(r.params);
   const order = (
     await pool.query(
-      "SELECT id,summary,status,carrier,tracking FROM orders WHERE track_key=$1",
+      `SELECT id,summary,status,carrier,tracking,${timelineSQL} FROM orders WHERE track_key=$1`,
       [key],
     )
   ).rows[0];
@@ -138,7 +149,7 @@ app.post("/internal/payment", async (r) => {
       id: z.string().max(120),
       orderId: z.string().uuid(),
       status: z.enum(["paid", "declined", "expired"]),
-      cents: z.number().int().positive(),
+      cents: z.number().int().nonnegative(),
       currency: z.literal("USD"),
     })
     .parse(r.body);

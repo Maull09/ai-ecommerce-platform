@@ -7,7 +7,7 @@ import { guestRow, lines } from "./cart.ts";
 export async function addresses(shopper: string) {
   return (
     await pool.query(
-      "SELECT id,address FROM customer_addresses WHERE shopper=$1 ORDER BY address",
+      "SELECT id,address,label,is_default FROM customer_addresses WHERE shopper=$1 ORDER BY is_default DESC,address",
       [shopper],
     )
   ).rows;
@@ -22,17 +22,32 @@ export async function saveAddress(shopper: string, input: unknown) {
   );
 }
 const purchased = `EXISTS (SELECT 1 FROM orders o, LATERAL jsonb_array_elements(o.summary->'items') item
-  WHERE o.guest=$1 AND o.status IN ('paid','shipped')
+  WHERE o.guest=$1 AND o.status IN ('paid','shipped','delivered','ready','collected')
   AND (item->>'product_code'=$2 OR (item->>'product_code' IS NULL AND EXISTS
     (SELECT 1 FROM variants v WHERE v.sku=item->>'sku' AND v.product_code=$2))))`;
-export async function reviews(code: string, customer?: string) {
+export const reviewFilters = z.object({
+  stars: z.coerce.number().int().min(1).max(5).optional(),
+  sort: z.enum(["newest", "oldest", "highest", "lowest"]).default("newest"),
+});
+export async function reviews(
+  code: string,
+  customer?: string,
+  input: unknown = {},
+) {
+  const { stars, sort } = reviewFilters.parse(input);
+  const order = {
+    newest: "updated DESC",
+    oldest: "updated ASC",
+    highest: "rating DESC,updated DESC",
+    lowest: "rating ASC,updated DESC",
+  }[sort];
   const summary = await pool.query(
     "SELECT count(*)::int AS count, round(avg(rating),1)::float AS average FROM product_reviews WHERE product_code=$1",
     [code],
   );
   const entries = await pool.query(
-    "SELECT rating,body FROM product_reviews WHERE product_code=$1 ORDER BY updated DESC,shopper LIMIT 20",
-    [code],
+    `SELECT rating,body FROM product_reviews WHERE product_code=$1 AND ($2::int IS NULL OR rating=$2) ORDER BY ${order},shopper LIMIT 20`,
+    [code, stars ?? null],
   );
   const eligible =
     customer &&
@@ -79,7 +94,7 @@ export async function buyAgain(
       throw new ShopError(409, "Your bag changed. Review it and try again.");
     const order = (
       await db.query(
-        "SELECT summary FROM orders WHERE id=$1 AND guest=$2 AND status IN ('paid','shipped')",
+        "SELECT summary FROM orders WHERE id=$1 AND guest=$2 AND status IN ('paid','shipped','delivered','ready','collected')",
         [orderId, shopper],
       )
     ).rows[0];
