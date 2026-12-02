@@ -851,6 +851,51 @@ button[aria-pressed="true"]:not(.chosen) {
   }
 }
 
+.category-heading {
+  padding: 2rem 4%;
+  background: #edf0e7;
+}
+.category-heading h1 {
+  font:
+    48px Georgia,
+    serif;
+  margin: 0.5rem 0;
+}
+.category-heading a {
+  text-decoration: underline;
+}
+.product-gallery > button:first-child {
+  display: block;
+  width: 100%;
+  overflow: auto;
+  padding: 0;
+}
+.product-gallery img {
+  width: 100%;
+  display: block;
+}
+.product-gallery .zoomed img {
+  width: 180%;
+  max-width: none;
+}
+.photo-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.product-gallery small,
+.shop-panel small {
+  overflow-wrap: anywhere;
+}
+.shop-panel details,
+.chat > details {
+  margin: 12px 0;
+}
+.shop-panel summary,
+.gear-section summary {
+  cursor: pointer;
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

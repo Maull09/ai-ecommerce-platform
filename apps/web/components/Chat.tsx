@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import { ConversationTools } from "./ConversationTools";
 import { ArrowUp, Compass } from "lucide-react";
 import { api, problem, money, type Product, type Summary } from "./client";
 type Message = { role: string; content: string; products?: Product[] };
@@ -134,6 +135,16 @@ export function Chat({
         {error && <p role="alert">{error}</p>}
         <div ref={end} />
       </div>
+      <ConversationTools
+        preview={messages
+          .slice(-4)
+          .map(
+            (m) =>
+              (m.role === "user" ? "Shopper: " : "Field guide: ") + m.content,
+          )
+          .join("\n")
+          .slice(-3000)}
+      />
       <button
         className="bag-link"
         aria-expanded={checkout}

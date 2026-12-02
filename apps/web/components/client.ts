@@ -9,6 +9,8 @@ export type Product = {
   cents: number;
   available: number;
   published: boolean;
+  release_date?: string | null;
+  gallery?: { image: string; label: string }[];
   capacity_l?: string | null;
   laptop_inches?: string | null;
   waterproof?: boolean | null;
@@ -19,11 +21,26 @@ export type Line = Product & { quantity: number };
 export type Cart = {
   items: Line[];
   version: number;
-  delivery?: { email: string; address: string; shipping: string };
+  points?: number;
+  defaultDelivery?: { email: string; address: string; shipping: string };
+  delivery?: {
+    email: string;
+    address: string;
+    shipping: string;
+    zone?: string;
+    pickup?: string;
+    promo?: string;
+    points?: number;
+  };
 };
 export type Summary = {
   items: Line[];
   total: number;
+  discount?: number;
+  redeemed?: number;
+  estimate?: { from: string; to: string; pickup?: string };
+  shipping?: string;
+  promo?: string;
   subtotal: number;
   freight: number;
   tax: number;
@@ -35,7 +52,13 @@ export type Order = {
   summary: Summary;
   carrier?: string;
   tracking?: string;
+  timeline?: { status: string; at: string }[];
 };
+export const preorder = (p: Product) =>
+  Boolean(
+    p.release_date &&
+    p.release_date.slice(0, 10) > new Date().toISOString().slice(0, 10),
+  );
 export const money = (n: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",

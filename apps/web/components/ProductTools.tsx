@@ -98,7 +98,10 @@ export function ProductReviews({ code }: { code: string }) {
   const [data, setData] = useState<Reviews | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
-  const path = "/shop/product/" + encodeURIComponent(code) + "/reviews";
+  const [sort, setSort] = useState("newest"),
+    [stars, setStars] = useState("");
+  const base = "/shop/product/" + encodeURIComponent(code) + "/reviews";
+  const path = base + "?sort=" + sort + (stars ? "&stars=" + stars : "");
   useEffect(() => {
     let active = true;
     api<Reviews>(path)
@@ -127,6 +130,26 @@ export function ProductReviews({ code }: { code: string }) {
                 (data.count === 1 ? "review" : "reviews")
               : "No reviews yet."}
           </p>
+          <div className="catalog-controls">
+            <label>
+              Review order
+              <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                {["newest", "oldest", "highest", "lowest"].map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Star rating
+              <select value={stars} onChange={(e) => setStars(e.target.value)}>
+                <option value="">All ratings</option>
+                {[5, 4, 3, 2, 1].map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {stars && !data.entries.length && <p>No reviews at this rating.</p>}
           {data.entries.map((r, i) => (
             <blockquote key={i}>
               <strong>{r.rating} / 5</strong>
@@ -143,7 +166,7 @@ export function ProductReviews({ code }: { code: string }) {
                 setBusy(true);
                 setError("");
                 try {
-                  await api(path, {
+                  await api(base, {
                     rating: Number(fields.get("rating")),
                     body: fields.get("body"),
                   });

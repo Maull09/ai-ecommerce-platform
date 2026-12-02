@@ -68,7 +68,7 @@ app.post("/session", async (r) => {
     .object({
       id: z.string().uuid(),
       expires: z.string().datetime(),
-      cents: z.number().int().positive(),
+      cents: z.number().int().nonnegative(),
       currency: z.literal("USD"),
     })
     .parse(r.body);

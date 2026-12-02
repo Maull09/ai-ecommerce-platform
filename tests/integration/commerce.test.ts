@@ -125,6 +125,155 @@ test("account sessions share addresses and purchases, restrict reviews, and repe
   assert.ok(!(await account(firstCookie)));
   assert.equal(await shopper(otherCookie), id);
 });
+test("one-time account links, session revocation and scoped default addresses", async () => {
+  const { authenticate, account, digest } =
+    await import("../../packages/commerce/src/customers.ts");
+  const { requestLink, consumeLink, changePassword, editAddress } =
+    await import("../../packages/commerce/src/account-settings.ts");
+  const { saveAddress, addresses } =
+    await import("../../packages/commerce/src/shopping.ts");
+  const anonymous = await guest(),
+    data = { email: "settings@example.test", password: "first-password" };
+  const session = await authenticate("register", data, anonymous),
+    header = "fw_account=" + session,
+    id = (await account(header))!.shopper;
+  const second = await authenticate("login", data, await guest());
+  const link = async (purpose: string) =>
+    token(
+      (
+        await pool.query(
+          "SELECT id FROM account_links WHERE shopper=$1 AND purpose=$2",
+          [id, purpose],
+        )
+      ).rows[0].id,
+      "account-" + purpose,
+      60000,
+    );
+  const verify = await link("verify");
+  await consumeLink({ purpose: "verify", token: verify });
+  await assert.rejects(consumeLink({ purpose: "verify", token: verify }));
+  assert.equal((await account(header))?.verified, true);
+  await saveAddress(id, { address: "12 Stream Road" });
+  const a = (await addresses(id))[0];
+  const edit = {
+    action: "save",
+    id: a.id,
+    label: "Home",
+    address: "14 Stream Road",
+    isDefault: true,
+  };
+  await assert.rejects(editAddress(anonymous, edit));
+  await editAddress(id, edit);
+  assert.equal((await cart(id)).defaultDelivery?.address, "14 Stream Road");
+  await editAddress(id, { action: "remove", id: a.id });
+  assert.equal((await addresses(id)).length, 0);
+  await assert.rejects(
+    changePassword(id, digest(session), {
+      current: "wrong-password",
+      password: "second-password",
+      revoke: true,
+    }),
+  );
+  await changePassword(id, digest(session), {
+    current: data.password,
+    password: "second-password",
+    revoke: true,
+  });
+  assert.ok(await account(header));
+  assert.ok(!(await account("fw_account=" + second)));
+  await requestLink("reset", data.email);
+  const reset = await link("reset");
+  await consumeLink({
+    purpose: "reset",
+    token: reset,
+    password: "third-password",
+  });
+  await assert.rejects(
+    consumeLink({
+      purpose: "reset",
+      token: reset,
+      password: "fourth-password",
+    }),
+  );
+  assert.ok(!(await account(header)));
+  await authenticate(
+    "login",
+    { ...data, password: "third-password" },
+    anonymous,
+  );
+});
+test("pickup, promotions, redeemed points and full refund reconcile once", async () => {
+  const { authenticate, account } =
+    await import("../../packages/commerce/src/customers.ts");
+  const { progressOrder } =
+    await import("../../packages/commerce/src/orders.ts");
+  const cookie =
+    "fw_account=" +
+    (await authenticate(
+      "register",
+      { email: "pickup@example.test", password: "pickup-password" },
+      await guest(),
+    ));
+  const id = (await account(cookie))!.shopper;
+  await pool.query("UPDATE customers SET points=100 WHERE shopper=$1", [id]);
+  await setItem(id, {
+    sku: "sling-moss",
+    quantity: 1,
+    version: 0,
+    requestId: randomUUID(),
+  });
+  const delivery = {
+    email: "pickup@example.test",
+    shipping: "pickup",
+    pickup: "Fieldwork Downtown",
+    promo: "trail10",
+    points: 100,
+  };
+  await saveDelivery(id, { ...delivery, promo: "invalid" });
+  await assert.rejects(quote(id), /promotion/);
+  await saveDelivery(id, delivery);
+  const q = await quote(id);
+  assert.equal(q.discount, 490);
+  assert.equal(q.redeemed, 100);
+  assert.equal(q.freight, 0);
+  assert.equal(q.estimate.pickup, delivery.pickup);
+  await checkout(id, q.id);
+  assert.equal((await account(cookie))!.points, 0);
+  const event = {
+    orderId: q.id,
+    id: randomUUID(),
+    status: "paid" as const,
+    cents: q.total,
+    currency: "USD",
+  };
+  await settle(event);
+  await settle(event);
+  assert.equal((await account(cookie))!.points, 43);
+  await assert.rejects(ship(q.id, "X", "Y"));
+  await progressOrder(q.id, "ready");
+  await progressOrder(q.id, "collected");
+  assert.deepEqual(
+    (await orders(id))[0].timeline.map((e: { status: string }) => e.status),
+    ["pending", "paid", "ready", "collected"],
+  );
+  await progressOrder(q.id, "refunded");
+  await progressOrder(q.id, "refunded");
+  assert.equal((await account(cookie))!.points, 100);
+});
+test("preorders use the release date for estimates and fulfillment", async () => {
+  const id = await guest(),
+    q = await prepared(id, "switchback-ochre-32");
+  assert.ok(q.estimate.from > q.items[0].release_date!);
+  await checkout(id, q.id);
+  await settle({
+    orderId: q.id,
+    id: randomUUID(),
+    status: "paid",
+    cents: q.total,
+    currency: "USD",
+  });
+  await assert.rejects(ship(q.id, "Trail Post", "PRE"));
+});
 async function guest() {
   const id = randomUUID();
   await pool.query("INSERT INTO guests(id) VALUES($1)", [id]);

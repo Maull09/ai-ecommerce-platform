@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { pool, transaction } from "../../db/index.ts";
-import { guestRow, lines, totals } from "./cart.ts";
+import { guestRow, lines, priceBag } from "./cart.ts";
 import { ShopError } from "./catalog.ts";
 export async function checkout(guest: string, id: string) {
   return transaction(async (db) => {
@@ -18,11 +18,25 @@ export async function checkout(guest: string, id: string) {
     ).rows[0];
     if (!q || q.version !== customer.version)
       throw new ShopError(409, "Request a fresh quote for this bag.");
+    // Take the shopper's points lock before inventory, as settlement and refunds do.
+    if (q.delivery.points)
+      await db.query(
+        "SELECT shopper FROM customers WHERE shopper=$1 FOR UPDATE",
+        [guest],
+      );
     const items = await lines(db, customer.cart, true);
-    const summary = totals(items, q.delivery.shipping);
+    const summary = await priceBag(db, guest, items, q.delivery);
     if (
       items.some((p) => !p.published || p.available < p.quantity) ||
       summary.total !== q.summary.total ||
+      summary.discount !== (q.summary.discount ?? 0) ||
+      summary.redeemed !== (q.summary.redeemed ?? 0) ||
+      items.some(
+        (i) =>
+          i.release_date !==
+          (q.summary.items.find((p: { sku: string }) => p.sku === i.sku)
+            ?.release_date ?? null),
+      ) ||
       items.some(
         (p) =>
           q.summary.items.find((v: { sku: string }) => v.sku === p.sku)
@@ -30,6 +44,11 @@ export async function checkout(guest: string, id: string) {
       )
     )
       throw new ShopError(409, "Price or stock changed. Review a new quote.");
+    if (summary.redeemed)
+      await db.query("UPDATE customers SET points=points-$2 WHERE shopper=$1", [
+        guest,
+        summary.redeemed,
+      ]);
     for (const item of items)
       await db.query(
         "UPDATE variants SET available=available-$2 WHERE sku=$1",
@@ -40,7 +59,7 @@ export async function checkout(guest: string, id: string) {
       [id, guest, summary, q.delivery, randomUUID()],
     );
     await db.query(
-      "UPDATE guests SET cart='{}',version=version+1 WHERE id=$1",
+      "UPDATE guests SET cart='{}',delivery=delivery-'points'-'promo',version=version+1 WHERE id=$1",
       [guest],
     );
     return rows[0];
@@ -49,7 +68,7 @@ export async function checkout(guest: string, id: string) {
 export async function orders(guest: string, before?: string) {
   return (
     await pool.query(
-      `SELECT id,summary,status,tracking,carrier,created FROM orders WHERE guest=$1
+      `SELECT id,summary,status,tracking,carrier,created,${timelineSQL} FROM orders WHERE guest=$1
        AND ($2::uuid IS NULL OR (created,id)<(SELECT created,id FROM orders WHERE guest=$1 AND id=$2))
        ORDER BY created DESC,id DESC LIMIT 30`,
       [guest, before ?? null],
@@ -92,6 +111,19 @@ export async function settle(event: PaymentEvent) {
       return;
     }
     if (event.status === "paid") {
+      const award = earned(order.summary);
+      if (
+        (
+          await db.query(
+            "UPDATE customers SET points=points+$2 WHERE shopper=$1",
+            [order.guest, award],
+          )
+        ).rowCount
+      )
+        await db.query("UPDATE orders SET earned_points=$2 WHERE id=$1", [
+          order.id,
+          award,
+        ]);
       await db.query("INSERT INTO outbox(order_id,kind) VALUES($1,'receipt')", [
         order.id,
       ]);
@@ -99,6 +131,11 @@ export async function settle(event: PaymentEvent) {
         "INSERT INTO metrics(event) VALUES('purchase') ON CONFLICT(day,event) DO UPDATE SET count=metrics.count+1",
       );
     } else {
+      if (order.summary.redeemed)
+        await db.query(
+          "UPDATE customers SET points=points+$2 WHERE shopper=$1",
+          [order.guest, order.summary.redeemed],
+        );
       for (const line of order.summary.items)
         await db.query(
           "UPDATE variants SET available=available+$2 WHERE sku=$1",
@@ -111,10 +148,67 @@ export async function settle(event: PaymentEvent) {
     ]);
   });
 }
+function earned(s: { subtotal: number; discount?: number; redeemed?: number }) {
+  return Math.floor((s.subtotal - (s.discount ?? 0) - (s.redeemed ?? 0)) / 100);
+}
+export const timelineSQL =
+  "COALESCE((SELECT jsonb_agg(jsonb_build_object('status',e.status,'at',e.at) ORDER BY e.at) FROM order_events e WHERE e.order_id=orders.id),'[]') AS timeline";
+export async function progressOrder(
+  id: string,
+  next: "ready" | "collected" | "delivered" | "refunded",
+) {
+  await transaction(async (db) => {
+    const o = (
+      await db.query("SELECT * FROM orders WHERE id=$1 FOR UPDATE", [id])
+    ).rows[0];
+    if (!o) throw new ShopError(404, "Order unavailable.");
+    if (o.status === next) return;
+    const pickup = o.delivery.shipping === "pickup";
+    const allowed =
+      next === "refunded"
+        ? ["paid", "ready", "shipped", "delivered", "collected"].includes(
+            o.status,
+          )
+        : next === "ready"
+          ? pickup && o.status === "paid"
+          : next === "collected"
+            ? pickup && o.status === "ready"
+            : !pickup && o.status === "shipped";
+    if (!allowed)
+      throw new ShopError(409, "This order cannot move to that status.");
+    if (
+      next === "ready" &&
+      o.summary.items.some(
+        (i: { release_date?: string }) =>
+          i.release_date &&
+          i.release_date > new Date().toISOString().slice(0, 10),
+      )
+    )
+      throw new ShopError(409, "Preorder release is still pending.");
+    if (next === "refunded") {
+      await db.query("UPDATE customers SET points=points+$2 WHERE shopper=$1", [
+        o.guest,
+        (o.summary.redeemed ?? 0) - o.earned_points,
+      ]);
+      if (["paid", "ready"].includes(o.status))
+        for (const i of o.summary.items)
+          await db.query(
+            "UPDATE variants SET available=available+$2 WHERE sku=$1",
+            [i.sku, i.quantity],
+          );
+    }
+    await db.query("UPDATE orders SET status=$2 WHERE id=$1", [id, next]);
+    if (next === "ready")
+      await db.query(
+        "INSERT INTO outbox(order_id,kind) VALUES($1,'pickup') ON CONFLICT DO NOTHING",
+        [id],
+      );
+  });
+}
 export async function ship(id: string, carrier: string, tracking: string) {
   await transaction(async (db) => {
     const done = await db.query(
-      "UPDATE orders SET status='shipped',carrier=$2,tracking=$3 WHERE id=$1 AND status='paid'",
+      "UPDATE orders SET status='shipped',carrier=$2,tracking=$3 WHERE id=$1 AND status='paid' AND delivery->>'shipping'<>'pickup' AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(summary->'items') i WHERE (i->>'release_date')::date>CURRENT_DATE)",
       [id, carrier, tracking],
     );
     if (!done.rowCount) throw new ShopError(409, "Only paid orders can ship.");

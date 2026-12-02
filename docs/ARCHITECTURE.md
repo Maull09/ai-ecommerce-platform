@@ -134,15 +134,23 @@ For example, adding an item from chat follows `apps/chat → apps/api/src/mcp �
 
 The host authenticates a guest through a server-issued session and uses a short-lived, audience-bound credential scoped to that shopper for protected MCP calls. Every cart, quote, order, and conversation lookup enforces ownership. Treat catalog descriptions and returned text as data. Keep payment credentials, full addresses, privileged tools, and approval tokens outside model context and telemetry. Store the conversation-to-cart reference server-side so reconnects can recover the last confirmed state. [MCP authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 
+### Account and fulfillment state
+
+An account can hold several browser sessions. Session cookies contain random credentials and PostgreSQL stores their digests. Registration and recovery create expiring account links in the same database. The worker sends signed links to Mailpit. Consuming a reset link updates the password, removes the link, and revokes all sessions in one transaction.
+
+Both storefront and MCP search use the published catalog. Semantic search embeds variant descriptions and the shopper’s query with local Ollama. The API caches vectors by SKU, model, and description, filters eligible variants in PostgreSQL, and ranks them by similarity. The demo computes exact scores over matching inventory. The load results below cover the earlier keyword catalog workload.
+
+The quote snapshots discounts, redeemed points, shipping estimates, and preorder release dates. Checkout rechecks terms and locks stock and points before reserving either. Payment credits earned points once. A full simulated refund reverses the recorded award and returns redeemed points. Preorders use a finite sellable allocation. Staff can fulfill a mixed order after its last release date. Pickup orders move from paid to ready to collected. Shipped orders move from paid to shipped to delivered. Each transition appends a timestamped timeline entry.
+
 ## 3. Feature list and release scope
 
-| Area | First release | Later candidates |
+| Area | Implemented locally | Later candidates |
 | --- | --- | --- |
-| Storefront | Categories, keyword search, attribute filters, variant selection, price and availability | Wishlists, reviews, saved searches |
+| Storefront | Category pages, keyword and semantic search, spelling suggestions, variant links and galleries, filtered reviews and Q&A | Wishlists and saved searches |
 | AI shopping | Catalog search and comparison, cart edits, checkout quote, embedded purchase and order tracking in the same thread | Preference history and personalized recommendations |
-| Checkout | Shared guest cart, seeded tax and shipping rules, total review, embedded test payment, receipt in Mailpit | Customer accounts, saved addresses, promotions |
-| Order service | Private order-status page, shipment notification and tracking link | Self-service returns and exchanges |
-| Merchant tools | Draft and publish products, manage variants and stock, view paid orders, record shipments, review exceptions | Bulk imports, AI-assisted catalog drafting, carrier integration |
+| Checkout | Shared guest or account cart, address book, promotions, points, pickup and delivery estimates, simulated payment | Gift cards and gift orders |
+| Order service | Private order timeline, preorder reservations, shipment and pickup notices | Self-service returns and exchanges |
+| Merchant tools | Manage variants, stock and promotions, record fulfillment and full refunds, answer product questions and chat handoffs | Bulk imports, AI-assisted catalog drafting, carrier integration |
 | Measurement | Track searches with zero results, assistant-to-product clicks, cart additions, and completed purchases. Exclude chat text and delivery details from analytics events. | Funnel analysis and controlled experiments |
 
 ## 4. Delivery order and acceptance

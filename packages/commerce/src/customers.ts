@@ -22,17 +22,19 @@ const credentials = z.object({
     .transform((v) => v.toLowerCase()),
   password: z.string().min(10).max(128),
 });
-const digest = (value: string) =>
+export const digest = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 export async function account(header: string | undefined) {
   const session = cookie(header, "fw_account");
   if (!session) return null;
   const { rows } = await pool.query(
-    `SELECT c.shopper,c.email FROM customer_sessions s JOIN customers c USING(shopper)
+    `SELECT c.shopper,c.email,c.verified,c.points FROM customer_sessions s JOIN customers c USING(shopper)
      WHERE s.digest=$1 AND s.expires>now()`,
     [digest(session)],
   );
-  return rows[0] as { shopper: string; email: string } | undefined;
+  return rows[0] as
+    | { shopper: string; email: string; verified: boolean; points: number }
+    | undefined;
 }
 export async function shopper(header: string | undefined) {
   const customer = await account(header);
@@ -43,6 +45,7 @@ export async function authenticate(
   mode: "register" | "login",
   input: unknown,
   anonymous: string,
+  browser = "Browser",
 ) {
   const { email, password } = credentials.parse(input);
   const existing =
@@ -81,6 +84,20 @@ export async function authenticate(
     }
     const guest = await guestRow(db, anonymous);
     const customer = await guestRow(db, id);
+    if (mode === "login") {
+      const current = await db.query(
+        "SELECT 1 FROM customers WHERE shopper=$1 AND password_hash=$2 FOR UPDATE",
+        [id, existing.password_hash],
+      );
+      if (!current.rowCount)
+        throw new ShopError(401, "Password changed. Sign in again.");
+    } else {
+      await db.query(
+        "INSERT INTO account_links(shopper,purpose,expires) VALUES($1,'verify',now()+interval '24 hours')",
+        [id],
+      );
+    }
+
     const bag: Record<string, number> = customer.cart;
     const remaining: Record<string, number> = {};
     for (const [sku, qty] of Object.entries(
@@ -101,8 +118,8 @@ export async function authenticate(
       );
     }
     await db.query(
-      "INSERT INTO customer_sessions VALUES($1,$2,now()+interval '30 days')",
-      [digest(session), id],
+      "INSERT INTO customer_sessions(digest,shopper,expires,browser) VALUES($1,$2,now()+interval '30 days',$3)",
+      [digest(session), id, browser.slice(0, 180)],
     );
   });
   return session;

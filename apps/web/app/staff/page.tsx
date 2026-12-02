@@ -7,6 +7,7 @@ import {
   type Product,
   type Order,
 } from "../../components/client";
+import { ActionForm } from "../../components/ActionForm";
 function VariantForm({
   v,
   reload,
@@ -35,9 +36,27 @@ function VariantForm({
         });
         image = (await api("/shop/staff/image", { jpeg: raw })).image;
       }
-      const { photo, ...fields } = Object.fromEntries(data);
+      const gallery = [...(v?.gallery ?? [])];
+      const detail = data.get("detailPhoto") as File;
+      if (detail.size) {
+        if (detail.size > 2200000)
+          throw new Error("Choose a JPEG under 2.2 MB.");
+        const jpeg = await new Promise<string>((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(String(r.result).split(",")[1]);
+          r.onerror = reject;
+          r.readAsDataURL(detail);
+        });
+        gallery.push({
+          image: (await api("/shop/staff/image", { jpeg })).image,
+          label: String(data.get("caption") || "Product detail"),
+        });
+      }
+      const { photo, detailPhoto, ...fields } = Object.fromEntries(data);
       await api("/shop/staff/variant", {
         ...fields,
+        gallery,
+        releaseDate: data.get("releaseDate") || null,
         image,
         cents: Math.round(Number(data.get("price")) * 100),
         available: Number(data.get("available")),
@@ -99,6 +118,22 @@ function VariantForm({
         />
       </label>
       <label>
+        Preorder release date
+        <input
+          name="releaseDate"
+          type="date"
+          defaultValue={v?.release_date?.slice(0, 10)}
+        />
+      </label>
+      <label>
+        Add gallery photo
+        <input name="detailPhoto" type="file" accept="image/jpeg" />
+      </label>
+      <label>
+        Gallery photo caption
+        <input name="caption" maxLength={100} />
+      </label>
+      <label>
         Product photo (JPEG)
         <input type="file" name="photo" accept="image/jpeg" />
       </label>
@@ -121,8 +156,18 @@ function VariantForm({
 }
 export default function Staff() {
   const [data, setData] = useState<{
+      promotions: { code: string; percent: number; active: boolean }[];
+      questions: { id: string; sku: string; question: string }[];
+      handoffs: { id: string; excerpt: string }[];
       variants: Product[];
-      orders: (Order & { delivery: { email: string; address: string } })[];
+      orders: (Order & {
+        delivery: {
+          email: string;
+          address: string;
+          shipping: string;
+          pickup?: string;
+        };
+      })[];
       metrics: { event: string; count: number }[];
       delayedMail: {
         order_id: string;
@@ -205,7 +250,43 @@ export default function Staff() {
                   {o.carrier} · {o.tracking}
                 </p>
               )}
-              {o.status === "paid" && (
+              {o.delivery.shipping === "pickup" && (
+                <p>Pickup at {o.delivery.pickup}</p>
+              )}
+              {(["ready", "collected", "delivered", "refunded"] as const)
+                .filter((s) =>
+                  s === "ready"
+                    ? o.delivery.shipping === "pickup" && o.status === "paid"
+                    : s === "collected"
+                      ? o.status === "ready"
+                      : s === "delivered"
+                        ? o.status === "shipped"
+                        : [
+                            "paid",
+                            "ready",
+                            "collected",
+                            "delivered",
+                            "shipped",
+                          ].includes(o.status),
+                )
+                .map((s) => (
+                  <ActionForm
+                    key={s}
+                    label={
+                      s === "refunded"
+                        ? "Issue full simulated refund"
+                        : "Mark " + s
+                    }
+                    action={async () => {
+                      await api("/shop/staff/progress", {
+                        id: o.id,
+                        status: s,
+                      });
+                      await reload();
+                    }}
+                  />
+                ))}
+              {o.status === "paid" && o.delivery.shipping !== "pickup" && (
                 <form
                   className="form"
                   onSubmit={async (e) => {
@@ -232,6 +313,81 @@ export default function Staff() {
                   <button>Mark shipped</button>
                 </form>
               )}
+            </details>
+          ))}
+          <h2>Promotions</h2>
+          <ul>
+            {data.promotions.map((p) => (
+              <li key={p.code}>
+                {p.code} · {p.percent}% · {p.active ? "Active" : "Inactive"}
+              </li>
+            ))}
+          </ul>
+          <details>
+            <summary>Create or update a code</summary>
+            <ActionForm
+              label="Save promotion"
+              action={async (f) => {
+                await api("/shop/staff/promotion", {
+                  code: f.get("code"),
+                  percent: Number(f.get("percent")),
+                  active: f.has("active"),
+                });
+                await reload();
+              }}
+            >
+              <label>
+                Code
+                <input required name="code" minLength={2} maxLength={40} />
+              </label>
+              <label>
+                Discount percent
+                <input
+                  required
+                  type="number"
+                  name="percent"
+                  min="1"
+                  max="100"
+                />
+              </label>
+              <label>
+                <span>
+                  <input type="checkbox" name="active" defaultChecked /> Active
+                </span>
+              </label>
+            </ActionForm>
+          </details>
+          <h2>Customer requests</h2>
+          {[
+            ...data.questions.map((q) => ({
+              id: q.id,
+              kind: "question",
+              text: q.sku + " · " + q.question,
+            })),
+            ...data.handoffs.map((h) => ({
+              id: h.id,
+              kind: "handoff",
+              text: h.excerpt,
+            })),
+          ].map((r) => (
+            <details key={r.id}>
+              <summary>{r.text}</summary>
+              <ActionForm
+                label="Send reply"
+                action={async (f) => {
+                  await api("/shop/staff/respond", {
+                    kind: r.kind,
+                    id: r.id,
+                    reply: f.get("reply"),
+                  });
+                  await reload();
+                }}
+              >
+                <label>
+                  Staff reply
+                  <textarea required name="reply" maxLength={1500} />
+                </label>
+              </ActionForm>
             </details>
           ))}
           <h2>Shop activity</h2>
