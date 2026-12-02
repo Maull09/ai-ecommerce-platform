@@ -6,7 +6,7 @@ import { ShopError } from "./catalog.ts";
 import { verify } from "./local.ts";
 const derive = promisify(scrypt);
 const password = z.string().min(10).max(128);
-async function hash(value: string) {
+export async function hashPassword(value: string) {
   const salt = randomBytes(16).toString("hex");
   return (
     salt + "." + ((await derive(value, salt, 64)) as Buffer).toString("hex")
@@ -32,7 +32,7 @@ export async function consumeLink(input: unknown) {
     .parse(input);
   const id = verify(data.token, "account-" + data.purpose);
   const encoded =
-    data.purpose === "reset" ? await hash(password.parse(data.password)) : null;
+    data.purpose === "reset" ? await hashPassword(password.parse(data.password)) : null;
   await transaction(async (db) => {
     const user = (
       await db.query(
@@ -83,7 +83,7 @@ export async function changePassword(
     )
   )
     throw new ShopError(403, "Current password is incorrect.");
-  const encoded = await hash(data.password);
+  const encoded = await hashPassword(data.password);
   await transaction(async (db) => {
     if (
       !(

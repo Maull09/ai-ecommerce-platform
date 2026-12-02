@@ -58,6 +58,51 @@ test("capacity, waterproof and laptop filters combine with stable price cursors"
     );
   }
 });
+test("demo data links purchase history to real catalog photos and preserves shopper edits on rerun", async () => {
+  const { seedDemo } = await import("../../scripts/demo/seed.ts");
+  const db = await pool.connect();
+  try {
+    await db.query("BEGIN");
+    await db.query("CREATE TABLE migrations(name text PRIMARY KEY)");
+    await seedDemo(db);
+    const { rows: photos } = await db.query("SELECT DISTINCT image FROM variants WHERE published");
+    for (const { image } of photos) {
+      const photo = await readFile("apps/web/public" + image);
+      assert.equal(photo.readUInt16BE(0), 0xffd8, image);
+    }
+    const { rows: [mira] } = await db.query(
+      "SELECT shopper,points FROM customers WHERE email='mira@fieldwork.example.test'",
+    );
+    const history = await db.query(
+      "SELECT id,status,earned_points FROM orders WHERE guest=$1 ORDER BY created", [mira.shopper],
+    );
+    assert.deepEqual(history.rows.map(o => o.status), ["delivered", "collected", "ready"]);
+    assert.equal(mira.points, history.rows.reduce((sum, o) => sum + o.earned_points, 0));
+    const events = await db.query(
+      "SELECT status FROM order_events WHERE order_id=$1 ORDER BY at", [history.rows[1].id],
+    );
+    assert.deepEqual(events.rows.map(e => e.status), ["pending", "paid", "ready", "collected"]);
+    const unrelatedReviews = await db.query(
+      `SELECT 1 FROM product_reviews r WHERE NOT EXISTS (
+        SELECT 1 FROM orders o, jsonb_array_elements(o.summary->'items') item
+        WHERE o.guest=r.shopper AND item->>'product_code'=r.product_code)`,
+    );
+    assert.equal(unrelatedReviews.rowCount, 0);
+    await db.query("UPDATE guests SET cart='{}' WHERE id=$1", [mira.shopper]);
+    await db.query("UPDATE variants SET available=3 WHERE sku='fern-long'");
+    await db.query(await readFile("packages/db/seed.sql", "utf8"));
+    await seedDemo(db);
+    const { rows: [after] } = await db.query(
+      `SELECT cart,points,(SELECT count(*)::int FROM orders WHERE guest=guests.id) AS orders,
+       (SELECT available FROM variants WHERE sku='fern-long') AS stock
+       FROM guests JOIN customers ON shopper=id WHERE id=$1`, [mira.shopper],
+    );
+    assert.deepEqual(after, { cart: {}, points: mira.points, orders: 3, stock: 3 });
+  } finally {
+    await db.query("ROLLBACK");
+    db.release();
+  }
+});
 test("account sessions share addresses and purchases, restrict reviews, and repeat at current prices", async () => {
   const { authenticate, account, signOut, shopper } =
     await import("../../packages/commerce/src/customers.ts");

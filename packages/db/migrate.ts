@@ -19,6 +19,10 @@ try {
     await db.query(
       await readFile(new URL("./seed.sql", import.meta.url), "utf8"),
     );
+    if (process.argv.includes("--demo")) {
+      const { seedDemo } = await import("../../scripts/demo/seed.ts");
+      console.log(await seedDemo(db));
+    }
   });
   console.log("Schema and seed catalog ready.");
 } finally {

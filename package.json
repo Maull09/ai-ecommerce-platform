@@ -7,6 +7,7 @@
     "setup": "node scripts/setup.mjs",
     "dev": "node scripts/dev.mjs",
     "db": "tsx packages/db/migrate.ts",
+    "db:demo": "tsx packages/db/migrate.ts --demo",
     "test": "tsx --test tests/integration/*.test.ts",
     "typecheck": "tsc --noEmit",
     "build": "next build apps/web --webpack",

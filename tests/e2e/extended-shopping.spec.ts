@@ -28,6 +28,16 @@ async function mail(
   return (await (await request.get(inbox + "/message/" + id)).json())
     .Text as string;
 }
+test("a multiword category link opens gear with its local product photos", async ({ page }) => {
+  await page.goto("/category/Sleep%20systems");
+  await expect(page.getByRole("heading", { name: "Sleep systems", exact: true })).toBeVisible();
+  const card = page.locator("article").filter({ hasText: "Bracken Sleeping Bag" });
+  await expect(card).toBeVisible();
+  await expect
+    .poll(() => card.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+});
+
 test("verification and reset links arrive in the inbox and work in a fresh browser", async ({
   page,
   browser,
