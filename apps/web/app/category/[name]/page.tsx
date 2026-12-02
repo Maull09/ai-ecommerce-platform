@@ -10,6 +10,8 @@ export default async function CategoryPage({
     cache: "no-store",
   });
   if (!res.ok) throw new Error("Catalog unavailable.");
-  if (!((await res.json()) as string[]).includes(name)) notFound();
+  const categories: string[] = await res.json();
+  if (!categories.some(category => category === name || encodeURIComponent(category) === name))
+    notFound();
   return <Store />;
 }

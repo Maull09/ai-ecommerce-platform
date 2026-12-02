@@ -9,8 +9,8 @@ export type Preferences = {
   zone?: string;
   pickup?: string;
 };
-export function estimate(delivery: Preferences, release?: string) {
-  const start = new Date();
+export function estimate(delivery: Preferences, release?: string, orderedAt = new Date()) {
+  const start = new Date(orderedAt);
   start.setUTCHours(0, 0, 0, 0);
   if (release && new Date(release) > start)
     start.setTime(new Date(release).getTime());

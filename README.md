@@ -23,6 +23,19 @@ The app processes use ports 3100–3103. Compose publishes PostgreSQL on 55432, 
 
 ## Shop with an account
 
+The local catalog contains 23 gear models and 49 purchasable variants. Each model has a bundled photo, so browsing works offline after setup.
+
+To populate a development database with shopping activity, run `pnpm db:demo` or `npm run db:demo`. This also loads the catalog. It adds 12 fictional shoppers, 13 historical orders, saved addresses and bags, product reviews, questions, and staff handoffs. The sample history loads once. Running the command again preserves edits, balances, and fulfillment progress.
+
+Open **Account** and sign in with the local demo password `Fieldwork-Demo-Only`. These accounts are created only by the demo command.
+
+| Demo account | What to try |
+| --- | --- |
+| `mira@fieldwork.example.test` | Switch between two saved addresses, compare three order timelines, or apply earned points to the items in the bag. |
+| `bayu@fieldwork.example.test` | Track a shipped order for trekking poles and a compass. |
+| `nia@fieldwork.example.test` | Try email verification in Mailpit or place a first order from a saved bag. |
+| `dimas@fieldwork.example.test` | View a collected hammock order and follow up on an open staff conversation. |
+
 Choose **Account** to register with an email and password on the local server. Signing in carries items from the guest bag into the account bag. Account orders, saved delivery addresses, and chat history are available when signing in from another browser. Select **Use for checkout** beside a saved address to fill the bag's delivery form.
 
 Use **Filters** to narrow gear by capacity, laptop fit, waterproof shell, and stock. Choose **Compare variant** on up to three items in the catalog or product details. Pack details include sizing instructions and sample torso measurements. Recently viewed gear stays in the current tab. A paid or shipped account order unlocks one editable review per product. **Buy again** adds available lines at current prices for a new checkout.
