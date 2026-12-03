@@ -105,8 +105,7 @@ export function WorkQueue({
     };
   }, [path, revision]);
   return (
-    <details>
-      <summary>Work queue</summary>
+    <section className="staff-queue">
       <label>
         Queue view
         <select value={owner} onChange={(e) => setOwner(e.target.value)}>
@@ -168,7 +167,7 @@ export function WorkQueue({
           )}
         </div>
       ))}
-    </details>
+    </section>
   );
 }
 export function ManagerTools({ member }: { member: Member }) {

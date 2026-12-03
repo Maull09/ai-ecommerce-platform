@@ -28,6 +28,10 @@ test("a shopper completes a simulated purchase inside the chat panel", async ({
   await page.getByLabel("Local staff key").fill(process.env.STAFF_KEY!);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page
+    .getByRole("navigation", { name: "Staff navigation" })
+    .getByRole("button", { name: "Orders", exact: true })
+    .click();
+  await page
     .locator("summary")
     .filter({ hasText: order.id.slice(0, 8) })
     .click();
@@ -42,18 +46,21 @@ test("a shopper completes a simulated purchase inside the chat panel", async ({
   ).toContainText("shipped");
   let shipmentId = "";
   await expect
-    .poll(async () => {
-      const mail = await (
-        await page.request.get("http://127.0.0.1:58025/api/v1/search", {
-          params: { query: "to:" + recipient },
-        })
-      ).json();
-      shipmentId =
-        mail.messages.find(
-          (m: { Subject: string }) => m.Subject === "Your gear has shipped",
-        )?.ID ?? "";
-      return Boolean(shipmentId);
-    })
+    .poll(
+      async () => {
+        const mail = await (
+          await page.request.get("http://127.0.0.1:58025/api/v1/search", {
+            params: { query: "to:" + recipient },
+          })
+        ).json();
+        shipmentId =
+          mail.messages.find(
+            (m: { Subject: string }) => m.Subject === "Your gear has shipped",
+          )?.ID ?? "";
+        return Boolean(shipmentId);
+      },
+      { timeout: 25000 },
+    )
     .toBe(true);
   const shipment = await (
     await page.request.get(

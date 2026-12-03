@@ -59,7 +59,7 @@ Use the local staff key for the bootstrap manager, then create named catalog, fu
 
 ## Product pages and sale pricing
 
-Open a product from the catalog, wishlist, bundle, or field guide. Product URLs use `/products/<product-code>?variant=<sku>`. Open `/bag` to review quantities and check out. Open `/compare` to see the tab’s selection of up to three variants from one category. Clear the selection to switch categories.
+Open a product from the catalog, wishlist, bundle, or field guide. Product URLs use `/products/<product-code>?variant=<sku>`. Open `/bag` to review quantities and check out. Open `/account` for saved addresses and order history. On `/compare`, choose a category and add up to three variants directly. Clear the selection to switch categories.
 
 Under **Staff → Promotions → Discounts and flash sales**, catalog staff and managers can schedule a 1–90% discount for a variant. Start and end times use the browser's local timezone. A flash sale requires an end time. A regular discount can run until cancelled. The server rejects overlapping offers, applies coupon discounts to already-reduced merchandise, and rechecks prices before reserving stock. The demo seeds a 10% discount on the 500 ml Rill bowl and a 48-hour flash sale on the 10 L Kestrel bag, starting on first seed.
 

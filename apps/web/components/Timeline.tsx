@@ -1,33 +1,68 @@
+import {
+  BadgeCheck,
+  Circle,
+  CircleAlert,
+  Clock3,
+  CreditCard,
+  MapPin,
+  Package,
+  RotateCcw,
+  ShoppingBag,
+  Store,
+  Truck,
+  XCircle,
+  type LucideIcon,
+} from "lucide-react";
 import type { Order } from "./client";
-const labels: Record<string, string> = {
-  pending: "Order placed",
-  paid: "Payment received",
-  ready: "Ready for pickup",
-  collected: "Collected",
-  shipped: "Shipped",
-  delivered: "Delivered",
-  refunded: "Refunded",
-  declined: "Payment declined",
-  expired: "Reservation expired",
-  exception: "Payment under review",
+
+const stages: Record<string, [string, LucideIcon]> = {
+  pending: ["Order placed", ShoppingBag],
+  paid: ["Payment received", CreditCard],
+  ready: ["Ready for pickup", Store],
+  collected: ["Collected", BadgeCheck],
+  shipped: ["Shipped", Truck],
+  delivered: ["Delivered", Package],
+  refunded: ["Refunded", RotateCcw],
+  declined: ["Payment declined", XCircle],
+  expired: ["Reservation expired", Clock3],
+  exception: ["Payment under review", CircleAlert],
 };
+
 export function Timeline({ order }: { order: Order }) {
+  const events = order.timeline ?? [];
+  const steps = events.some((e) => e.status === order.status)
+    ? events
+    : [...events, { status: order.status, at: "" }];
   return (
-    <details>
-      <summary>Order timeline</summary>
+    <details className="order-timeline">
+      <summary>
+        <MapPin size={16} aria-hidden="true" /> Order timeline
+      </summary>
       <ol>
-        {order.timeline?.map((e) => (
-          <li key={e.status}>
-            {labels[e.status] ?? e.status} ·{" "}
-            <time dateTime={e.at}>{new Date(e.at).toLocaleString()}</time>
-          </li>
-        ))}
+        {steps.map((event) => {
+          const [label, Icon] = stages[event.status] ?? [event.status, Circle];
+          return (
+            <li
+              key={event.status}
+              aria-current={event.status === order.status ? "step" : undefined}
+            >
+              <span className="timeline-icon">
+                <Icon size={16} aria-hidden="true" />
+              </span>
+              <div>
+                <strong>{label}</strong>
+                {event.at && (
+                  <time dateTime={event.at}>
+                    {new Date(event.at).toLocaleString()}
+                  </time>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ol>
       {order.status === "pending" && (
         <p>Complete the simulated payment before the reservation expires.</p>
-      )}
-      {order.timeline?.every((e) => e.status !== order.status) && (
-        <p>Current status: {labels[order.status] ?? order.status}</p>
       )}
     </details>
   );

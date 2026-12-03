@@ -32,9 +32,8 @@ test("home collections lead to product details and the dedicated bag", async ({
   page,
 }) => {
   await page.goto("/");
-  await expect(page.locator("main h1, main h2").first()).toHaveText(
-    "Flash sales & discounts",
-  );
+  await expect(page.locator(".hero h1")).toContainText("long way.");
+  await expect(page.locator("footer a[href='/staff']")).toHaveCount(0);
   expect(
     await page
       .locator("#deals, #popular, #bundles, #catalog")
@@ -47,10 +46,37 @@ test("home collections lead to product details and the dedicated bag", async ({
     "Ratings and reviews",
   );
   await expect(
-    page.getByRole("heading", { name: "Description & specifications" }),
+    page.getByRole("heading", { name: "Specifications" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Buy now" }).click();
   await expect(page).toHaveURL(/\/bag$/);
   await page.reload();
   await expect(page.locator("main .bag .bagline").first()).toBeVisible();
+});
+
+test("choose and remove variants directly on compare", async ({ page }) => {
+  await page.goto("/compare");
+  await page
+    .getByRole("combobox", { name: "Category", exact: true })
+    .selectOption("Camp kitchen");
+  for (const sku of ["rill-500", "alder-1l"]) {
+    await page
+      .getByRole("combobox", { name: "Product variant", exact: true })
+      .selectOption(sku);
+    await page.getByRole("button", { name: "Add to comparison" }).click();
+  }
+  await expect(page.getByRole("table")).toContainText("Rill Folding Bowl");
+  await expect(page.getByRole("table")).toContainText("Alder Cook Pot");
+  await page.reload();
+  await expect(
+    page.getByRole("combobox", { name: "Category", exact: true }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Clear selection" }).click();
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await page
+    .getByRole("combobox", { name: "Category", exact: true })
+    .selectOption("Lighting");
+  await page
+    .getByRole("combobox", { name: "Product variant", exact: true })
+    .selectOption("beacon-charcoal-200");
 });

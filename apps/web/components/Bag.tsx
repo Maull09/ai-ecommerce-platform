@@ -36,6 +36,9 @@ export function Bag({
   );
   const delivery = bag.delivery ?? bag.defaultDelivery;
   const [gift, setGift] = useState(bag.delivery?.gift ?? false);
+  const [giftMessage, setGiftMessage] = useState(
+    bag.delivery?.giftMessage ?? "",
+  );
   const [zone, setZone] = useState(bag.delivery?.zone ?? "local");
   const release = bag.items
     .map((i) => i.release_date?.slice(0, 10) ?? "")
@@ -227,26 +230,28 @@ export function Bag({
               </select>
             </label>
           )}
-          <label>
-            <span>
+          <div className="gift-option">
+            <label className="gift-toggle">
               <input
                 type="checkbox"
                 checked={gift}
                 onChange={(e) => setGift(e.target.checked)}
-              />{" "}
-              Gift wrapping · $4
-            </span>
-          </label>
-          {gift && (
-            <label>
-              Gift message (optional)
-              <textarea
-                name="giftMessage"
-                maxLength={400}
-                defaultValue={bag.delivery?.giftMessage}
               />
+              <span>Gift wrapping</span>
+              <strong>$4</strong>
             </label>
-          )}
+            {gift && (
+              <label>
+                Gift message (optional)
+                <textarea
+                  name="giftMessage"
+                  maxLength={400}
+                  value={giftMessage}
+                  onChange={(e) => setGiftMessage(e.target.value)}
+                />
+              </label>
+            )}
+          </div>
           <label>
             Promotion code
             <input

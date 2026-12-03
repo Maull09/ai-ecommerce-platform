@@ -52,7 +52,7 @@ export default function AccountLink() {
       ) : (
         <p>Open the link from your account email.</p>
       )}
-      <a href="/">Return to the shop</a>
+      <a href="/account">Return to your account</a>
     </main>
   );
 }

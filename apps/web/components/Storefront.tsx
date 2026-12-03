@@ -2,6 +2,7 @@
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  ArrowRight,
   MountainSnow,
   ShoppingBag,
   Compass,
@@ -19,10 +20,11 @@ import { FeaturedGear } from "./FeaturedGear";
 import { Bag } from "./Bag";
 import { Chat } from "./Chat";
 import { CustomerPanel } from "./CustomerPanel";
+import { ComparePicker } from "./ComparePicker";
 import { Comparison } from "./ProductTools";
 import { GearSearch, useRecent } from "./GearSearch";
 type ProductRoute = { variants: Product[]; sku: string };
-type Destination = "bag" | "compare";
+type Destination = "bag" | "compare" | "account";
 export default function Store({
   initialProduct,
   destination,
@@ -33,20 +35,17 @@ export default function Store({
       key={identity}
       destination={destination}
       initialProduct={initialProduct}
-      accountOpen={identity > 0}
       onIdentityChange={() => setIdentity((n) => n + 1)}
     />
   );
 }
 function Storefront({
   initialProduct,
-  accountOpen,
   destination,
   onIdentityChange,
 }: {
   initialProduct?: ProductRoute;
   destination?: Destination;
-  accountOpen: boolean;
   onIdentityChange: () => void;
 }) {
   const [products, setProducts] = useState<Product[]>([]),
@@ -157,9 +156,7 @@ function Storefront({
   if (waterproof) params.set("waterproof", "yes");
   if (inStock) params.set("available", "yes");
   const filterQuery = params.toString();
-  const [active, setActive] = useState<"chat" | "account" | null>(
-      accountOpen ? "account" : null,
-    ),
+  const [active, setActive] = useState<"chat" | null>(null),
     [notice, setNotice] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -421,15 +418,14 @@ function Storefront({
             <Compass size={19} /> <span>Field guide</span>
           </button>
         </nav>
-        <button
+        <a
+          href="/account"
           aria-label="Account"
           title="Account"
           className="account-link"
-          disabled={!ready}
-          onClick={() => setActive("account")}
         >
           <UserRound size={19} />
-        </button>
+        </a>
         <a href="/bag" className="bagbtn" aria-label={"Bag " + count}>
           <ShoppingBag size={17} /> <span className="bag-label">Bag</span>{" "}
           <span>{count}</span>
@@ -440,8 +436,25 @@ function Storefront({
           <a className="back-link" href="/#catalog">
             ← Continue shopping
           </a>
-          <h1>{destination === "bag" ? "Shopping bag" : "Compare gear"}</h1>
-          {destination === "bag" ? (
+          <h1>
+            {destination === "account"
+              ? "Customer account"
+              : destination === "bag"
+                ? "Shopping bag"
+                : "Compare gear"}
+          </h1>
+          {destination === "account" ? (
+            ready ? (
+              <CustomerPanel
+                onIdentityChange={onIdentityChange}
+                bag={bag}
+                refresh={refresh}
+                openBag={() => location.assign("/bag")}
+              />
+            ) : (
+              <p>Loading account…</p>
+            )
+          ) : destination === "bag" ? (
             ready ? (
               <Bag bag={bag} change={change} onUpdate={refresh} standalone />
             ) : (
@@ -449,13 +462,17 @@ function Storefront({
             )
           ) : !storageReady ? (
             <p>Loading selection…</p>
-          ) : comparison.length ? (
-            <Comparison items={comparison} remove={toggleCompare} />
           ) : (
-            <p>
-              Select variants in the same category to compare them.{" "}
-              <a href="/#catalog">Browse gear</a>
-            </p>
+            <>
+              <ComparePicker
+                items={comparison}
+                add={toggleCompare}
+                clear={() => setComparison([])}
+              />
+              {comparison.length > 0 && (
+                <Comparison items={comparison} remove={toggleCompare} />
+              )}
+            </>
           )}
         </main>
       ) : initialProduct ? (
@@ -488,14 +505,32 @@ function Storefront({
       ) : (
         <main>
           {category === "All gear" ? (
-            <div className="home-collections">
-              <FeaturedGear revision={revision} />
-              <GearBundles
-                version={bag.version}
-                refresh={refresh}
-                revision={revision}
-              />
-            </div>
+            <>
+              <section className="hero">
+                <img
+                  src="/gear/ridge.jpg"
+                  alt="A hiker crossing a sunlit alpine ridge"
+                />
+                <div className="hero-content">
+                  <h1>
+                    Take the
+                    <br />
+                    <em>long way.</em>
+                  </h1>
+                  <a href="#catalog" className="hero-cta">
+                    Explore the gear <ArrowRight size={17} />
+                  </a>
+                </div>
+              </section>
+              <div className="home-collections">
+                <FeaturedGear revision={revision} />
+                <GearBundles
+                  version={bag.version}
+                  refresh={refresh}
+                  revision={revision}
+                />
+              </div>
+            </>
           ) : (
             <section className="category-heading">
               <nav aria-label="Breadcrumb">
@@ -714,7 +749,6 @@ function Storefront({
       )}
       <footer>
         <span>Fieldwork Supply Co.</span>
-        <a href="/staff">Staff workspace ↗</a>
       </footer>
       <div aria-live="polite" className={notice ? "toast" : ""}>
         {notice}
@@ -726,21 +760,11 @@ function Storefront({
         onClose={() => setActive(null)}
       >
         <div className="drawerhead">
-          <h2 id="panel-title">
-            {active === "chat" ? "Field guide" : "Customer account"}
-          </h2>
+          <h2 id="panel-title">Field guide</h2>
           <button aria-label="Close panel" onClick={() => setActive(null)}>
             <X />
           </button>
         </div>
-        {active === "account" && (
-          <CustomerPanel
-            onIdentityChange={onIdentityChange}
-            bag={bag}
-            refresh={refresh}
-            openBag={() => location.assign("/bag")}
-          />
-        )}
         {active === "chat" && (
           <Chat
             refresh={refresh}
