@@ -14,7 +14,7 @@ const { cart, setItem, saveDelivery, quote } =
   await import("../../packages/commerce/src/cart.ts");
 const { checkout, settle, orders, ship } =
   await import("../../packages/commerce/src/orders.ts");
-const { search } = await import("../../packages/commerce/src/catalog.ts");
+const { search, featuredGear } = await import("../../packages/commerce/src/catalog.ts");
 const { token, verify } = await import("../../packages/commerce/src/local.ts");
 before(async () => {
   await base.query("CREATE SCHEMA " + schema);
@@ -151,6 +151,24 @@ test("account sessions share addresses and purchases, restrict reviews, and repe
   const ratings = await reviews("ember", id);
   assert.equal(ratings.count, 1);
   assert.equal(ratings.average, 5);
+  const featured = await featuredGear();
+  const popularMug = featured.popular.find(p => p.product_code === "ember");
+  assert.equal(popularMug?.sold_count, 1);
+  assert.equal(popularMug?.review_count, 1);
+  assert.equal(popularMug?.rating_average, 5);
+  assert.equal(featured.deals[0].sale_kind, "flash");
+  assert.equal(new Set(featured.deals.map(p => p.product_code)).size, featured.deals.length);
+  const db = await pool.connect();
+  try {
+    await db.query("BEGIN");
+    await db.query("UPDATE orders SET status='shipped' WHERE id=$1", [q.id]);
+    assert.equal((await db.query("SELECT sold_count FROM catalog_variants WHERE sku='ember-cream-350'")).rows[0].sold_count, 1);
+    await db.query("UPDATE orders SET status='refunded' WHERE id=$1", [q.id]);
+    assert.equal((await db.query("SELECT sold_count FROM catalog_variants WHERE sku='ember-cream-350'")).rows[0].sold_count, 0);
+  } finally {
+    await db.query("ROLLBACK");
+    db.release();
+  }
   await assert.rejects(buyAgain(other, q.id, 0), /unavailable/);
   await pool.query(
     "UPDATE variants SET cents=1750 WHERE sku='ember-cream-350'",

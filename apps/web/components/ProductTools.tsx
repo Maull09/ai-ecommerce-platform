@@ -152,15 +152,8 @@ export function ProductReviews({ code }: { code: string }) {
     };
   }, [path]);
   return (
-    <details className="gear-section review-disclosure">
-      <summary>
-        Ratings and reviews{" "}
-        {data && data.count > 0 && (
-          <small>
-            {Number(data.average).toFixed(1)} / 5 ({data.count})
-          </small>
-        )}
-      </summary>
+    <section className="detail-block review-section">
+      <h2>Ratings and reviews</h2>
       {error && <p role="alert">{error}</p>}
       {data ? (
         <>
@@ -182,7 +175,12 @@ export function ProductReviews({ code }: { code: string }) {
               </div>
             </div>
           ) : (
-            <p>No reviews yet.</p>
+            <p>
+              <span className="rating-stars" aria-hidden="true">
+                ☆☆☆☆☆
+              </span>{" "}
+              · 0 ratings
+            </p>
           )}
           <div className="catalog-controls">
             <label>
@@ -268,6 +266,6 @@ export function ProductReviews({ code }: { code: string }) {
       ) : (
         !error && <p>Loading reviews…</p>
       )}
-    </details>
+    </section>
   );
 }

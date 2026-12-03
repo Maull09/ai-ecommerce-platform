@@ -17,11 +17,40 @@ test("compare persists across product pages and excludes unrelated categories", 
   await page
     .getByRole("button", { name: "Compare variant", exact: true })
     .click();
-  await page.getByRole("button", { name: "Compare selected (2/3)" }).click();
+  await page.getByRole("link", { name: "Compare selected (2/3)" }).click();
+  await expect(page).toHaveURL(/\/compare$/);
+  await page.reload();
   const table = page.getByRole("table");
   await expect(table).toContainText("Camp kitchen");
   await expect(table).toContainText("Capacity");
   await expect(table).not.toContainText("Laptop fit");
   await expect(table).toContainText("Rill Folding Bowl");
   await expect(table).toContainText("Alder Cook Pot");
+});
+
+test("home collections lead to product details and the dedicated bag", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("main h1, main h2").first()).toHaveText(
+    "Flash sales & discounts",
+  );
+  expect(
+    await page
+      .locator("#deals, #popular, #bundles, #catalog")
+      .evaluateAll((nodes) => nodes.map((node) => node.id)),
+  ).toEqual(["deals", "popular", "bundles", "catalog"]);
+  const deal = page.locator("#deals article").first();
+  await expect(deal).toContainText("sold");
+  await deal.locator(".producttitle a").click();
+  await expect(page.locator("main h2").last()).toHaveText(
+    "Ratings and reviews",
+  );
+  await expect(
+    page.getByRole("heading", { name: "Description & specifications" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Buy now" }).click();
+  await expect(page).toHaveURL(/\/bag$/);
+  await page.reload();
+  await expect(page.locator("main .bag .bagline").first()).toBeVisible();
 });

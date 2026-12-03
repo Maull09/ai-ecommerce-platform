@@ -23,7 +23,9 @@ export function Bag({
   change,
   onUpdate,
   initialQuote = null,
+  standalone = false,
 }: {
+  standalone?: boolean;
   bag: Cart;
   change: (line: Line, n: number) => Promise<void>;
   onUpdate: () => Promise<void>;
@@ -89,7 +91,7 @@ export function Bag({
     orders.find((o) => o.id === session.id)?.status === "pending";
   return (
     <section className="bag">
-      <h3>Your bag</h3>
+      {!standalone && <h3>Your bag</h3>}
       {!bag.items.length && <p className="muted">Your bag is empty.</p>}
       {[false, true].map((upcoming) => (
         <div key={String(upcoming)}>

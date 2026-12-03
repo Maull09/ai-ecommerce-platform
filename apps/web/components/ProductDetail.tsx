@@ -54,6 +54,7 @@ type Props = {
   choose: (p: Product) => void;
   ready: boolean;
   add: () => void;
+  buy: () => void;
   compare: ReactNode;
   compareActions: ReactNode;
 };
@@ -63,6 +64,7 @@ export function ProductDetail({
   choose,
   ready,
   add,
+  buy,
   compare,
   compareActions,
 }: Props) {
@@ -81,7 +83,6 @@ export function ProductDetail({
         <CatalogPhoto key={p.sku} product={p} />
         <section className="purchase-panel">
           <h1>{p.name}</h1>
-          <p className="product-material">{specs.slice(1).join(" · ")}</p>
           <ProductPrice p={p} />
           {p.sale_kind === "flash" && p.sale_end && (
             <FlashClock end={p.sale_end} />
@@ -120,6 +121,11 @@ export function ProductDetail({
                   ? "Preorder this variant"
                   : "Add to bag"}
             </button>
+            {p.available > 0 && (
+              <button disabled={!ready} onClick={buy}>
+                Buy now
+              </button>
+            )}
           </div>
           <div className="product-secondary">
             <SaveVariant key={p.sku} product={p} />
@@ -128,7 +134,7 @@ export function ProductDetail({
           {compareActions && (
             <div className="compare-actions">{compareActions}</div>
           )}
-          <div className="product-info">
+          <div className="purchase-stock">
             <details className="gear-section store-stock">
               <summary>
                 Store availability <small>{p.available} available</small>
@@ -144,11 +150,39 @@ export function ProductDetail({
                 </div>
               </dl>
             </details>
-            <FitGuide items={variants} />
-            <ConversationTools key={p.sku} sku={p.sku} />
-            <ProductReviews key={p.product_code} code={p.product_code} />
           </div>
         </section>
+      </div>
+      <div className="detail-sections">
+        <section className="detail-block">
+          <h2>Description &amp; specifications</h2>
+          {p.description && <p>{p.description}</p>}
+          <dl className="spec-list">
+            <div>
+              <dt>Variant</dt>
+              <dd>{specs[0]}</dd>
+            </div>
+            <div>
+              <dt>Color</dt>
+              <dd>{p.color}</dd>
+            </div>
+            {specs.length > 1 && (
+              <div>
+                <dt>Features</dt>
+                <dd>{specs.slice(1).join(" · ")}</dd>
+              </div>
+            )}
+            <div>
+              <dt>Item code</dt>
+              <dd>{p.sku}</dd>
+            </div>
+          </dl>
+        </section>
+        <section className="detail-block product-info">
+          <FitGuide items={variants} />
+          <ConversationTools key={p.sku} sku={p.sku} />
+        </section>
+        <ProductReviews key={p.product_code} code={p.product_code} />
       </div>
     </main>
   );
