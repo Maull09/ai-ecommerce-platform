@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { type Product, problem } from "./client";
+import { type Product, gearLink } from "./client";
 export function CatalogPhoto({ product: p }: { product: Product }) {
   const [index, setIndex] = useState(0),
     [zoom, setZoom] = useState(false),
@@ -30,16 +30,16 @@ export function CatalogPhoto({ product: p }: { product: Product }) {
               }}
               aria-pressed={index === i}
             >
-              {i === 0 ? "Overview" : v.label}
+              <img src={v.image} alt="" />
+              <span>{i === 0 ? "Overview" : v.label}</span>
             </button>
           ))}
         </div>
       )}
       <button
+        className="photo-share"
         onClick={async () => {
-          const url = new URL("/", location.origin);
-          url.searchParams.set("product", p.product_code);
-          url.searchParams.set("variant", p.sku);
+          const url = new URL(gearLink(p), location.origin);
           try {
             await navigator.clipboard.writeText(url.href);
             setMessage("Variant link copied.");

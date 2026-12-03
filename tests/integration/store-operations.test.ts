@@ -294,3 +294,77 @@ test("gifts, location reservations, staff roles, order search, tickets and audit
   await request("staff/logout", staff, {});
   await request("staff/work", staff, undefined, 401);
 });
+
+test("scheduled pricing applies across catalog, kit, quote and order and expires without a worker", async () => {
+  const manager = await login(),
+    g = await guest(),
+    sku = "alder-1l";
+  const { search } = await import("../../packages/commerce/src/catalog.ts");
+  const price = async () =>
+    (await search({ query: "Alder Cook Pot", sort: "price-asc" })).find(
+      (p) => p.sku === sku,
+    );
+  const base = (await price()).cents;
+  const schedule = {
+    sku,
+    kind: "flash",
+    percent: 25,
+    start: new Date(Date.now() + 3600000).toISOString(),
+    end: new Date(Date.now() + 7200000).toISOString(),
+  };
+  const future = (await request("staff/sales", manager, schedule)).json();
+  assert.equal((await price()).cents, base);
+  await request("staff/sales", manager, schedule, 409);
+  await request("staff/sales/cancel", manager, { id: future.id });
+  const kitPrice = async () =>
+    (await request("bundles"))
+      .json()
+      .find((k: { code: string }) => k.code === "cookset").cents;
+  const before = await kitPrice();
+  const offer = (
+    await request("staff/sales", manager, {
+      ...schedule,
+      start: new Date(Date.now() - 60000).toISOString(),
+    })
+  ).json();
+  const discounted = Math.round(base * 0.75);
+  assert.ok(
+    (await search({ offer: "flash", maxCents: discounted })).some(
+      (p) => p.sku === sku,
+    ),
+  );
+  assert.ok(
+    !(await search({ offer: "flash", maxCents: discounted - 1 })).some(
+      (p) => p.sku === sku,
+    ),
+  );
+  assert.equal((await price()).cents, discounted);
+  assert.equal(await kitPrice(), before - base + discounted);
+  await setItem(g.id, {
+    sku,
+    quantity: 1,
+    version: 0,
+    requestId: randomUUID(),
+  });
+  await saveDelivery(g.id, {
+    email: "sale@example.test",
+    address: "12 Sample Road",
+    shipping: "standard",
+  });
+  const stale = await quote(g.id);
+  assert.equal(stale.subtotal, discounted);
+  assert.equal(stale.saleSavings, base - discounted);
+  await pool.query(
+    "UPDATE sale_offers SET ends_at=now()-interval '1 second' WHERE id=$1",
+    [offer.id],
+  );
+  assert.equal((await price()).cents, base);
+  await assert.rejects(checkout(g.id, stale.id), /changed/i);
+  const fresh = await quote(g.id);
+  await checkout(g.id, fresh.id);
+  assert.equal(
+    (await pool.query("SELECT summary FROM orders WHERE id=$1", [fresh.id]))
+      .rows[0].summary.subtotal,
+    base,
+  );
+});

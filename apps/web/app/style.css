@@ -334,7 +334,7 @@ main {
   justify-content: space-between;
   gap: 8px;
 }
-.producttitle button {
+.producttitle a {
   font:
     normal clamp(20px, 2vw, 32px) Georgia,
     serif;
@@ -688,7 +688,7 @@ textarea {
   .producttitle {
     align-items: flex-start;
   }
-  .producttitle button {
+  .producttitle a {
     font-size: 21px;
   }
   .productmeta {
@@ -899,7 +899,6 @@ button[aria-pressed="true"]:not(.chosen) {
   }
 }
 
-.gear-kits { margin: 1.5rem 0; padding: 1rem 0; border-block: 1px solid var(--line); }
-.gear-kits summary, .staff summary, .shop-panel summary { cursor: pointer; }
+.staff summary, .shop-panel summary { cursor: pointer; }
 .gift-message { white-space: pre-wrap; }
 @media print { .gift-slip button { display: none; } }

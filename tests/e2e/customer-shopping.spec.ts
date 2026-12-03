@@ -25,23 +25,24 @@ test("filter, sort, compare two pack sizes and revisit gear on mobile", async ({
   await box.press("ArrowDown");
   await page.keyboard.press("Enter");
   const panel = page.getByRole("dialog");
-  await expect(panel).toContainText("Ridgeline Rolltop");
-  await panel.getByText("Size and fit guide").click();
-  await expect(panel).toContainText("40–48 cm");
-  await panel
+  const product = page.getByRole("main");
+  await expect(
+    product.getByRole("heading", { name: "Ridgeline Rolltop" }),
+  ).toBeVisible();
+  await product.getByText("Size and fit guide").click();
+  await expect(product).toContainText("40–48 cm");
+  await product
     .getByRole("button", { name: "Compare variant", exact: true })
     .click();
-  await panel
-    .getByRole("combobox", { name: "Variant", exact: true })
-    .selectOption("summit-large");
-  await panel
+  await product.locator(".variant-picks a").filter({ hasText: "28 L" }).click();
+  await product
     .getByRole("button", { name: "Compare variant", exact: true })
     .click();
-  await panel.getByRole("button", { name: "Compare selected (2/3)" }).click();
+  await product.getByRole("button", { name: "Compare selected (2/3)" }).click();
   await expect(panel.getByRole("table")).toContainText("16 inches");
   await expect(panel.getByRole("table")).toContainText("15 inches");
   await page.keyboard.press("Escape");
-  await page.reload();
+  await page.goto("/");
   const recent = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Recently viewed" }) })
@@ -100,12 +101,13 @@ test("a customer saves an address, purchases, reviews and buys again from anothe
     await expect(panel.getByRole("status")).toContainText("ember-cream-350");
     await next.keyboard.press("Escape");
     await next
-      .getByRole("button", { name: "Ember Camp Mug", exact: true })
+      .locator(".grid")
+      .getByRole("link", { name: "Ember Camp Mug", exact: true })
       .click();
-    await panel.getByLabel("Your rating").selectOption("5");
-    await panel.getByLabel("Your review").fill("Fits in my trail kitchen.");
-    await panel.getByRole("button", { name: "Save review" }).click();
-    await expect(panel.getByRole("blockquote").first()).toContainText(
+    await next.getByLabel("Your rating").selectOption("5");
+    await next.getByLabel("Your review").fill("Fits in my trail kitchen.");
+    await next.getByRole("button", { name: "Save review" }).click();
+    await expect(next.getByRole("blockquote").first()).toContainText(
       "Fits in my trail kitchen.",
     );
     await next.keyboard.press("Escape");

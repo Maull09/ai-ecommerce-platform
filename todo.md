@@ -9,7 +9,7 @@
 | ☑ | Product attribute filters | Filter by capacity, waterproofing, laptop fit, or stock availability. | Extends the current category and price filters. |
 | ☑ | Price sorting | Sort filtered results by price, lowest or highest first. | Keep the selected order when loading more results. |
 | ☑ | Search suggestions | Show matching products and categories as the shopper types. | Selecting a suggestion opens the product or category. |
-| ☑ | Side-by-side comparison | Compare two or three variants selected from chat or the catalog in one table. | Show missing specifications as unknown. |
+| ☑ | Side-by-side comparison | Compare up to three variants within the same category. | Show category-specific attributes and retain the selection across product pages. |
 | ☑ | Size and fit guides | Help shoppers choose a size using product measurements. | For packs, show torso length ranges and how to measure. |
 | ☑ | Recently viewed products | Revisit products opened during a shopping session. | Show each product once, most recent first. |
 | ☑ | Ratings and reviews | Let verified buyers rate gear and describe their experience. | Show the rating average and review count on the product page. |
@@ -58,6 +58,9 @@
 | ☑ | Gear bundles | Add a complete kit, such as a tent and lantern, to the bag in one step. | Show each included variant and check stock for the whole kit. |
 | ☑ | Multi-location inventory | Show availability by location and allocate an order to a location with enough stock. | Two shoppers competing for the last unit should receive consistent availability. |
 | ☑ | Full product photos in catalog cards | Show the entire product in the grid on mobile and desktop. | Gallery zoom stays available on product details. |
+| ☑ | Dedicated product pages | Open a shareable page for each model and variant. | Includes gallery, pickup stock, wishlist, specifications, reviews, and questions. |
+| ☑ | Scheduled sale prices | Staff schedule percentage discounts per SKU and can cancel them. | Catalog, kits, bag, and checkout use the active price. |
+| ☑ | Flash sales | Run a percentage discount during a fixed window. | Product pages show time remaining. Checkout rechecks expired prices. |
 | ☐ | Save for later | Move an item out of the bag and restore it before checkout. | Keep the selected variant and recheck availability when restored. |
 | ☐ | Printable invoices | Download an itemized invoice for a paid order. | Use the prices, discounts, and tax recorded at purchase. |
 | ☐ | Unpaid order cancellation | Cancel an unpaid order from chat or order history. | Cancellation releases the reserved stock. |
@@ -68,7 +71,6 @@
 | ☐ | Review moderation | Let staff investigate reviews reported by shoppers. | Record the reason for hiding a review and allow it to be restored. |
 | ☐ | Merchandising collections | Curate ordered lists such as Weekend Hiking or Camp Kitchen Essentials. | Schedule when each collection appears in the storefront. |
 | ☐ | Bulk catalog imports | Import variants, prices, and stock changes from a CSV file. | Staff preview the changes before publishing. |
-| ☐ | Scheduled sale prices | Set a sale price for a variant with a start and end time. | Show the active price in both the storefront and chat quotes. |
 | ☐ | Gift cards | Redeem a store gift card at checkout. | Use locally issued codes and retain unused balances. |
 | ☐ | Low-stock alerts | Notify staff when a variant falls below its reorder threshold. | Send one local alert per low-stock period. |
 | ☐ | Stock movement history | Trace why the available quantity of a variant changed. | Distinguish receiving, reservations, sales, returns, and manual adjustments. |

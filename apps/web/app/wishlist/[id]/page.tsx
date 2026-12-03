@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { money, type Product } from "../../../components/client";
+import { money, gearLink, type Product } from "../../../components/client";
 export default async function SharedWishlist({
   params,
 }: {
@@ -21,12 +21,7 @@ export default async function SharedWishlist({
       {!items.length && <p>No gear saved yet.</p>}
       {items.map((p) => (
         <p key={p.sku}>
-          <a
-            href={
-              "/?" +
-              new URLSearchParams({ product: p.product_code, variant: p.sku })
-            }
-          >
+          <a href={gearLink(p)}>
             {p.name} · {p.specs}
           </a>{" "}
           · {money(p.cents)}

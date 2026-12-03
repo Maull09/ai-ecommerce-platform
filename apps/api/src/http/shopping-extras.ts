@@ -30,7 +30,7 @@ export function shoppingExtras(app: FastifyInstance) {
       items: (
         await pool.query(
           wishProducts +
-            ",w.alert FROM wishes w JOIN variants v USING(sku) WHERE shopper=$1 AND published ORDER BY name,sku",
+            ",w.alert FROM wishes w JOIN shop_variants v USING(sku) WHERE shopper=$1 AND published ORDER BY name,sku",
           [owner],
         )
       ).rows,
@@ -94,7 +94,7 @@ export function shoppingExtras(app: FastifyInstance) {
     const { id } = idParam.parse(req.params);
     const result = await pool.query(
       `SELECT COALESCE((SELECT jsonb_agg(item ORDER BY item.name,item.sku) FROM (
-      ${wishProducts} FROM wishes JOIN variants v USING(sku) WHERE wishes.shopper=c.shopper AND published
+      ${wishProducts} FROM wishes JOIN shop_variants v USING(sku) WHERE wishes.shopper=c.shopper AND published
       ) item),'[]') AS items FROM customers c WHERE wishlist_key=$1`,
       [id],
     );
@@ -145,9 +145,9 @@ export function shoppingExtras(app: FastifyInstance) {
     async () =>
       (
         await pool.query(`SELECT b.code,b.name,
-    jsonb_agg(jsonb_build_object('name',v.name,'sku',v.sku,'quantity',i.quantity,'specs',v.specs) ORDER BY v.name) AS items,
-    sum(v.cents*i.quantity)::int AS cents,(bool_and(v.trailhead>=i.quantity) OR bool_and(v.available-v.trailhead>=i.quantity)) AS available
-    FROM bundles b JOIN bundle_items i ON i.bundle=b.code JOIN variants v USING(sku)
+    jsonb_agg(jsonb_build_object('name',v.name,'sku',v.sku,'quantity',i.quantity,'specs',v.specs,'image',v.image,'product_code',v.product_code) ORDER BY v.name) AS items,
+    sum(v.regular_cents*i.quantity)::int AS regular_cents,sum(v.cents*i.quantity)::int AS cents,(bool_and(v.trailhead>=i.quantity) OR bool_and(v.available-v.trailhead>=i.quantity)) AS available
+    FROM bundles b JOIN bundle_items i ON i.bundle=b.code JOIN shop_variants v USING(sku)
     GROUP BY b.code HAVING bool_and(v.published) ORDER BY b.name`)
       ).rows,
   );

@@ -7,6 +7,7 @@ import {
   type Product,
   type Order,
 } from "../../components/client";
+import { SaleDesk } from "../../components/SaleDesk";
 import { ActionForm } from "../../components/ActionForm";
 import {
   ManagerTools,
@@ -463,6 +464,7 @@ export default function Staff() {
           {data.member.role !== "fulfillment" && (
             <>
               <h2>Promotions</h2>
+              <SaleDesk variants={data.variants} />
               <ul>
                 {data.promotions.map((p) => (
                   <li key={p.code}>

@@ -1,0 +1,27 @@
+import { test, expect } from "@playwright/test";
+test("compare persists across product pages and excludes unrelated categories", async ({
+  page,
+}) => {
+  await page.goto("/products/rill?variant=rill-500");
+  await expect(
+    page.getByRole("heading", { name: "Rill Folding Bowl", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Compare variant", exact: true })
+    .click();
+  await page.goto("/products/juniper?variant=juniper-forest-2p");
+  await expect(
+    page.getByRole("button", { name: "Compare variant", exact: true }),
+  ).toBeDisabled();
+  await page.goto("/products/alder?variant=alder-1l");
+  await page
+    .getByRole("button", { name: "Compare variant", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Compare selected (2/3)" }).click();
+  const table = page.getByRole("table");
+  await expect(table).toContainText("Camp kitchen");
+  await expect(table).toContainText("Capacity");
+  await expect(table).not.toContainText("Laptop fit");
+  await expect(table).toContainText("Rill Folding Bowl");
+  await expect(table).toContainText("Alder Cook Pot");
+});

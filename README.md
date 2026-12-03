@@ -57,6 +57,12 @@ At checkout, gift wrapping adds $4 per order and accepts a message. Staff see a 
 
 Use the local staff key for the bootstrap manager, then create named catalog, fulfillment, or manager logins in **Staff accounts**. Catalog staff edit products, prices, promotions, and stock. Fulfillment staff search order references, change shipment status, and assign orders and support tickets in **Work queue**. Managers can perform both roles, change individual roles, and search audit history. A role change revokes that member’s active sessions. Earlier catalog log entries show the values recorded at the time. Open **Order support** on an order to message staff and read their replies.
 
+## Product pages and sale pricing
+
+Open a product from the catalog, wishlist, bundle, or field guide. Product URLs use `/products/<product-code>?variant=<sku>`. The tab remembers up to three comparison variants from one category. Clear the selection to switch categories.
+
+Under **Staff → Promotions → Discounts and flash sales**, catalog staff and managers can schedule a 1–90% discount for a variant. Start and end times use the browser's local timezone. A flash sale requires an end time. A regular discount can run until cancelled. The server rejects overlapping offers, applies coupon discounts to already-reduced merchandise, and rechecks prices before reserving stock. The demo seeds a 10% discount on the 500 ml Rill bowl and a 48-hour flash sale on the 10 L Kestrel bag, starting on first seed.
+
 ## Try the purchase journey
 
 1. Open **Ask the field guide** and ask “Find a waterproof pack under $100.” Then ask “Add one blue 20 L Ridgeline Rolltop to my bag.” Chat and storefront share the bag.

@@ -68,3 +68,9 @@ INSERT INTO bundle_items VALUES
 ('overnight','juniper-forest-2p',1),('overnight','beacon-charcoal-200',1),
 ('cookset','alder-1l',1),('cookset','ember-cream-350',2),('cookset','larch-19',2)
 ON CONFLICT DO NOTHING;
+
+-- Fixed offer IDs keep the first sale window and any later staff cancellation intact.
+INSERT INTO sale_offers(id,sku,kind,percent,starts_at,ends_at) VALUES
+('85a42f54-265b-4075-97a1-419325d0c000','rill-500','discount',10,now(),NULL),
+('85a42f54-265b-4075-97a1-419325d0c001','kestrel-10l','flash',20,now(),now()+interval '48 hours')
+ON CONFLICT(id) DO NOTHING;
