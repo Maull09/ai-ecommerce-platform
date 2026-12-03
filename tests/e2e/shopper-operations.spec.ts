@@ -1,0 +1,113 @@
+import { test, expect } from "@playwright/test";
+process.loadEnvFile(".env");
+test("full catalog photos, a shared wishlist, a bundle and a gift quote", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/");
+  const photo = page.locator(".photo img").first();
+  await expect(photo).toBeVisible();
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    await expect
+      .poll(() => photo.evaluate((img) => getComputedStyle(img).objectFit))
+      .toBe("contain");
+  }
+  await page.request.post("/shop/session", {
+    headers: { origin: "http://127.0.0.1:3100" },
+    data: {},
+  });
+  const register = await page.request.post("/shop/account/register", {
+    headers: { origin: "http://127.0.0.1:3100" },
+    data: {
+      email: "wish-" + crypto.randomUUID() + "@example.test",
+      password: "local-wishlist-test",
+    },
+  });
+  expect(register.ok()).toBe(true);
+  await page.goto("/?product=delta&variant=delta-hand");
+  await page.getByRole("button", { name: "Save to wishlist" }).click();
+  await expect(page.getByText("Saved to your account wishlist.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Account", exact: true }).click();
+  await page.getByText("Wishlist (1)", { exact: true }).click();
+  await page.getByRole("button", { name: "Create read-only link" }).click();
+  const link = await page.getByLabel("Read-only wishlist link").inputValue();
+  const viewer = await browser.newContext();
+  try {
+    const shared = await viewer.newPage();
+    await shared.goto(link);
+    await expect(
+      shared.getByRole("link", { name: /Delta Camp Towel/ }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Turn off sharing" }).click();
+    await expect(page.getByLabel("Read-only wishlist link")).toHaveCount(0);
+    await shared.reload();
+    await expect(shared.getByRole("heading", { name: "404" })).toBeVisible();
+  } finally {
+    await viewer.close();
+  }
+  await page.keyboard.press("Escape");
+  await page.getByText("Shop gear bundles", { exact: true }).click();
+  await page
+    .getByRole("button", { name: "Add Trail cooking kit to bag" })
+    .click();
+  await expect(page.getByText("Kit added to your bag.")).toBeVisible();
+  await page.getByRole("button", { name: /^Bag / }).click();
+  await page.getByLabel("Email", { exact: true }).fill("gift@example.test");
+  await page.getByLabel("Delivery address").fill("12 Demo Valley Road");
+  await page.getByLabel(/Gift wrapping/).check();
+  await page
+    .getByLabel("Gift message (optional)")
+    .fill("For your next campout.");
+  await page.getByRole("button", { name: "Review total" }).click();
+  await expect(page.locator(".review")).toContainText("Gift wrapping $4");
+  await expect(page.locator(".review")).toContainText("For your next campout.");
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await page.getByRole("button", { name: "Approve payment" }).click();
+  await expect(page.locator(".order").first()).toContainText("paid");
+  const [order] = await (await page.request.get("/shop/orders")).json();
+  await page.getByText("Order support", { exact: true }).click();
+  await page
+    .getByLabel("Message about this order")
+    .fill("Can you confirm that a gift slip is included?");
+  await page.getByRole("button", { name: "Send support message" }).click();
+  await expect(
+    page
+      .getByRole("list")
+      .getByText("Can you confirm that a gift slip is included?"),
+  ).toBeVisible();
+  const staff = await page.context().newPage();
+  await staff.goto("/staff");
+  await staff.getByLabel("Local staff key").fill(process.env.STAFF_KEY!);
+  await staff.getByRole("button", { name: "Sign in", exact: true }).click();
+  await staff.getByLabel("Order reference", { exact: true }).fill(order.id);
+  await staff
+    .getByRole("button", { name: "Search orders", exact: true })
+    .click();
+  await expect(
+    staff.getByLabel("Order reference", { exact: true }),
+  ).toHaveAttribute("value", order.id);
+  const reference = staff
+    .locator("summary")
+    .filter({ hasText: order.id.slice(0, 8) });
+  await reference.click();
+  const [slip] = await Promise.all([
+    staff.waitForEvent("popup"),
+    staff.getByRole("link", { name: "Open printable gift slip" }).click(),
+  ]);
+  await expect(slip.getByText("For your next campout.")).toBeVisible();
+  await expect(slip.locator("main")).not.toContainText("$");
+  await slip.close();
+  await staff.bringToFront();
+  const row = staff.locator("details").filter({ has: reference });
+  if (!(await row.evaluate((el) => (el as HTMLDetailsElement).open)))
+    await reference.click();
+  await staff
+    .getByRole("button", { name: "Issue full simulated refund" })
+    .click();
+  await expect(reference).toContainText("refunded");
+  await staff.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(staff.getByLabel("Local staff key")).toBeVisible();
+  expect((await staff.request.get("/shop/staff/state")).status()).toBe(401);
+});

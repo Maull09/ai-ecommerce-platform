@@ -1,7 +1,7 @@
 # AI e-commerce platform
 
 **Local implementation and scale targets** · [Setup and verification](../README.md)
-One merchant sells physical products through a storefront and shopping chat running on a developer’s machine. Both channels share the guest’s cart and orders. Staff maintain the catalog and fulfill orders. Use one inventory location, one example currency, seeded shipping and tax rules, and simulated payments. After dependencies, container images, and model weights are downloaded, the full purchase journey runs locally.
+One merchant sells physical products through a storefront and shopping chat running on a developer’s machine. Both channels share the guest’s cart and orders. Staff maintain the catalog and fulfill orders. Use two local fulfillment counters, one example currency, seeded shipping and tax rules, and simulated payments. After dependencies, container images, and model weights are downloaded, the full purchase journey runs locally.
 
 ## 1. Product architecture
 
@@ -148,9 +148,9 @@ The quote snapshots discounts, redeemed points, shipping estimates, and preorder
 | --- | --- | --- |
 | Storefront | Category pages, keyword and semantic search, spelling suggestions, variant links and galleries, filtered reviews and Q&A | Wishlists and saved searches |
 | AI shopping | Catalog search and comparison, cart edits, checkout quote, embedded purchase and order tracking in the same thread | Preference history and personalized recommendations |
-| Checkout | Shared guest or account cart, address book, promotions, points, pickup and delivery estimates, simulated payment | Gift cards and gift orders |
-| Order service | Private order timeline, preorder reservations, shipment and pickup notices | Self-service returns and exchanges |
-| Merchant tools | Manage variants, stock and promotions, record fulfillment and full refunds, answer product questions and chat handoffs | Bulk imports, AI-assisted catalog drafting, carrier integration |
+| Checkout | Shared guest or account cart, gear bundles, gift wrapping, promotions, points, location-aware pickup and simulated payment | Gift cards and gift message previews |
+| Order service | Private order timeline and support tickets, preorder reservations, shipment and pickup notices | Self-service returns and exchanges |
+| Merchant tools | Role-based catalog and stock edits, fulfillment search, assigned order and support queues, staff audit history | Bulk imports, AI-assisted catalog drafting, carrier integration |
 | Measurement | Track searches with zero results, assistant-to-product clicks, cart additions, and completed purchases. Exclude chat text and delivery details from analytics events. | Funnel analysis and controlled experiments |
 
 ## 4. Delivery order and acceptance

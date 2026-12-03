@@ -4,7 +4,7 @@ import { z } from "zod";
 import { pool, transaction } from "../../db/index.ts";
 import { ShopError } from "./catalog.ts";
 import { benefits } from "./benefits.ts";
-import { estimate, pickupLocations } from "./delivery.ts";
+import { estimate, pickupLocations, fulfillmentLocation } from "./delivery.ts";
 export const cartChange = z.object({
   sku: z.string().min(1).max(100),
   quantity: z.number().int().min(0).max(30),
@@ -18,6 +18,8 @@ export const deliveryInput = z
     shipping: z.enum(["standard", "express", "pickup"]),
     zone: z.enum(["local", "regional"]).default("local"),
     pickup: z.enum(pickupLocations).optional(),
+    gift: z.boolean().default(false),
+    giftMessage: z.string().trim().max(400).optional(),
     promo: z
       .string()
       .trim()
@@ -50,6 +52,7 @@ export type Line = {
   quantity: number;
   available: number;
   published: boolean;
+  trailhead: number;
   release_date?: string | null;
 };
 export async function lines(
@@ -179,8 +182,23 @@ export async function priceBag(
     .map((i) => i.release_date ?? "")
     .sort()
     .pop();
+  const location = fulfillmentLocation(
+    items,
+    delivery.shipping === "pickup" ? delivery.pickup : undefined,
+  );
+  if (!location)
+    throw new ShopError(
+      409,
+      "No single fulfillment location has enough stock for this bag.",
+    );
+  const amounts = totals(items, delivery.shipping, discount, redeemed);
+  const giftFee = delivery.gift ? 400 : 0;
   return {
-    ...totals(items, delivery.shipping, discount, redeemed),
+    ...amounts,
+    total: amounts.total + giftFee,
+    location,
+    giftFee,
+    giftMessage: delivery.gift ? (delivery.giftMessage ?? "") : undefined,
     estimate: estimate(delivery, release),
     promo: delivery.promo ?? "",
     shipping: delivery.shipping,

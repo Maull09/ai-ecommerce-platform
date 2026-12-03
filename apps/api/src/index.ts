@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { FastifyRequest } from "fastify";
 import { shopper } from "../../../packages/commerce/src/customers.ts";
+import { shoppingExtras } from "./http/shopping-extras.ts";
 import { shopperRoutes } from "./http/shopper.ts";
 import { pool } from "../../../packages/db/index.ts";
 import {
@@ -157,6 +158,7 @@ app.post("/internal/payment", async (r) => {
   return { ok: true };
 });
 shopperRoutes(app);
+shoppingExtras(app);
 staffRoutes(app);
 mountMcp(app);
 const address = await app.listen({

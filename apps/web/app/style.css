@@ -316,9 +316,9 @@ main {
 }
 .photo img {
   width: 100%;
-  aspect-ratio: 1.42;
+  aspect-ratio: 1;
   display: block;
-  object-fit: cover;
+  object-fit: contain;
 }
 .productmeta {
   color: #615e50;
@@ -694,9 +694,6 @@ textarea {
   .productmeta {
     font-size: 9px;
   }
-  .photo img {
-    aspect-ratio: 1.08;
-  }
   .hero p {
     font-size: 13px;
   }
@@ -901,3 +898,8 @@ button[aria-pressed="true"]:not(.chosen) {
     scroll-behavior: auto;
   }
 }
+
+.gear-kits { margin: 1.5rem 0; padding: 1rem 0; border-block: 1px solid var(--line); }
+.gear-kits summary, .staff summary, .shop-panel summary { cursor: pointer; }
+.gift-message { white-space: pre-wrap; }
+@media print { .gift-slip button { display: none; } }

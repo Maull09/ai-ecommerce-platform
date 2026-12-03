@@ -8,6 +8,7 @@ export type Product = {
   image: string;
   cents: number;
   available: number;
+  trailhead: number;
   published: boolean;
   release_date?: string | null;
   gallery?: { image: string; label: string }[];
@@ -28,6 +29,8 @@ export type Cart = {
     address: string;
     shipping: string;
     zone?: string;
+    gift?: boolean;
+    giftMessage?: string;
     pickup?: string;
     promo?: string;
     points?: number;
@@ -42,6 +45,9 @@ export type Summary = {
   shipping?: string;
   promo?: string;
   subtotal: number;
+  giftFee?: number;
+  giftMessage?: string;
+  location?: string;
   freight: number;
   tax: number;
   currency: string;
@@ -57,7 +63,7 @@ export type Order = {
 export const preorder = (p: Product) =>
   Boolean(
     p.release_date &&
-    p.release_date.slice(0, 10) > new Date().toISOString().slice(0, 10),
+      p.release_date.slice(0, 10) > new Date().toISOString().slice(0, 10),
   );
 export const money = (n: number) =>
   new Intl.NumberFormat("en-US", {

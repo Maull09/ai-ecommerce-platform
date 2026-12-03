@@ -1,4 +1,6 @@
 import { Timeline } from "./Timeline";
+import { Wishlist } from "./SavedGear";
+import { OrderSupport } from "./OrderSupport";
 import { useEffect, useState } from "react";
 import { api, money, problem, type Cart, type Order } from "./client";
 
@@ -245,6 +247,7 @@ export function CustomerPanel({
             </label>
             <button disabled={busy}>Save address</button>
           </form>
+          <Wishlist />
           <h3>Order history</h3>
           {!orders.length && (
             <p>Your account orders will appear here after checkout.</p>
@@ -256,6 +259,7 @@ export function CustomerPanel({
                 {o.id.slice(0, 8)} · {money(o.summary.total)} · {o.status}
               </small>
               <Timeline order={o} />
+              <OrderSupport id={o.id} />
               <BuyAgain order={o} bag={bag} refresh={refresh} />
             </div>
           ))}

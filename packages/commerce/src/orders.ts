@@ -1,7 +1,19 @@
+import type { PoolClient } from "pg";
+import { pickupLocations } from "./delivery.ts";
 import { randomUUID } from "node:crypto";
 import { pool, transaction } from "../../db/index.ts";
 import { guestRow, lines, priceBag } from "./cart.ts";
 import { ShopError } from "./catalog.ts";
+async function restoreStock(
+  db: PoolClient,
+  summary: { location?: string; items: { sku: string; quantity: number }[] },
+) {
+  for (const line of summary.items)
+    await db.query(
+      "UPDATE variants SET available=available+$2,trailhead=trailhead+CASE WHEN $3 THEN $2 ELSE 0 END WHERE sku=$1",
+      [line.sku, line.quantity, summary.location === pickupLocations[1]],
+    );
+}
 export async function checkout(guest: string, id: string) {
   return transaction(async (db) => {
     const customer = await guestRow(db, guest);
@@ -51,15 +63,15 @@ export async function checkout(guest: string, id: string) {
       ]);
     for (const item of items)
       await db.query(
-        "UPDATE variants SET available=available-$2 WHERE sku=$1",
-        [item.sku, item.quantity],
+        "UPDATE variants SET available=available-$2,trailhead=trailhead-CASE WHEN $3 THEN $2 ELSE 0 END WHERE sku=$1",
+        [item.sku, item.quantity, summary.location === pickupLocations[1]],
       );
     const { rows } = await db.query(
       "INSERT INTO orders(id,guest,summary,delivery,status,track_key,expires) VALUES($1,$2,$3,$4,'pending',$5,now()+interval '15 minutes') RETURNING id,status,summary,expires",
       [id, guest, summary, q.delivery, randomUUID()],
     );
     await db.query(
-      "UPDATE guests SET cart='{}',delivery=delivery-'points'-'promo',version=version+1 WHERE id=$1",
+      "UPDATE guests SET cart='{}',delivery=delivery-'points'-'promo'-'gift'-'giftMessage',version=version+1 WHERE id=$1",
       [guest],
     );
     return rows[0];
@@ -136,11 +148,7 @@ export async function settle(event: PaymentEvent) {
           "UPDATE customers SET points=points+$2 WHERE shopper=$1",
           [order.guest, order.summary.redeemed],
         );
-      for (const line of order.summary.items)
-        await db.query(
-          "UPDATE variants SET available=available+$2 WHERE sku=$1",
-          [line.sku, line.quantity],
-        );
+      await restoreStock(db, order.summary);
     }
     await db.query("UPDATE orders SET status=$2 WHERE id=$1", [
       order.id,
@@ -156,8 +164,11 @@ export const timelineSQL =
 export async function progressOrder(
   id: string,
   next: "ready" | "collected" | "delivered" | "refunded",
+  actor?: string,
 ) {
   await transaction(async (db) => {
+    if (actor)
+      await db.query("SELECT set_config('fieldwork.actor',$1,true)", [actor]);
     const o = (
       await db.query("SELECT * FROM orders WHERE id=$1 FOR UPDATE", [id])
     ).rows[0];
@@ -191,11 +202,7 @@ export async function progressOrder(
         (o.summary.redeemed ?? 0) - o.earned_points,
       ]);
       if (["paid", "ready"].includes(o.status))
-        for (const i of o.summary.items)
-          await db.query(
-            "UPDATE variants SET available=available+$2 WHERE sku=$1",
-            [i.sku, i.quantity],
-          );
+        await restoreStock(db, o.summary);
     }
     await db.query("UPDATE orders SET status=$2 WHERE id=$1", [id, next]);
     if (next === "ready")
@@ -205,8 +212,15 @@ export async function progressOrder(
       );
   });
 }
-export async function ship(id: string, carrier: string, tracking: string) {
+export async function ship(
+  id: string,
+  carrier: string,
+  tracking: string,
+  actor?: string,
+) {
   await transaction(async (db) => {
+    if (actor)
+      await db.query("SELECT set_config('fieldwork.actor',$1,true)", [actor]);
     const done = await db.query(
       "UPDATE orders SET status='shipped',carrier=$2,tracking=$3 WHERE id=$1 AND status='paid' AND delivery->>'shipping'<>'pickup' AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(summary->'items') i WHERE (i->>'release_date')::date>CURRENT_DATE)",
       [id, carrier, tracking],
