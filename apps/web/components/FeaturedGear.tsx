@@ -40,7 +40,7 @@ export function FeaturedGear({ revision }: { revision: number }) {
       {(["deals", "popular"] as const).map((key) => (
         <section key={key} id={key} className={"collection collection-" + key}>
           {key === "deals" ? (
-            <h1>Flash sales &amp; discounts</h1>
+            <h2>Flash sales &amp; discounts</h2>
           ) : (
             <h2>Popular gear</h2>
           )}

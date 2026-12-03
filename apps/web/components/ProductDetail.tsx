@@ -154,9 +154,14 @@ export function ProductDetail({
         </section>
       </div>
       <div className="detail-sections">
+        {p.description && (
+          <section className="detail-block">
+            <h2>Description</h2>
+            <p>{p.description}</p>
+          </section>
+        )}
         <section className="detail-block">
-          <h2>Description &amp; specifications</h2>
-          {p.description && <p>{p.description}</p>}
+          <h2>Specifications</h2>
           <dl className="spec-list">
             <div>
               <dt>Variant</dt>
@@ -180,6 +185,8 @@ export function ProductDetail({
         </section>
         <section className="detail-block product-info">
           <FitGuide items={variants} />
+        </section>
+        <section className="detail-block product-info">
           <ConversationTools key={p.sku} sku={p.sku} />
         </section>
         <ProductReviews key={p.product_code} code={p.product_code} />

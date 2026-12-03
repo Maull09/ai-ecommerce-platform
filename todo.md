@@ -3,13 +3,13 @@
 | Done | Feature | Desc | Note |
 | :---: | --- | --- | --- |
 | ☑ | Customer registration and login | Create a local account with email and password, sign in, or sign out. | Signing in carries items from the guest bag into the account bag. |
-| ☑ | Customer accounts | Access past orders and saved delivery addresses after signing in. | History follows the shopper across devices. |
+| ☑ | Customer accounts | Access past orders and saved delivery addresses after signing in. | Visit `/account` for history across devices. |
 | ☑ | Catalog browsing | Browse by category, search by keyword, or set a maximum price. | Load more results with the current filters. |
 | ☑ | Variant details | View the size, color, and specifications of a selected variant. | Price and available quantity are shown for that variant. |
 | ☑ | Product attribute filters | Filter by capacity, waterproofing, laptop fit, or stock availability. | Extends the current category and price filters. |
 | ☑ | Price sorting | Sort filtered results by price, lowest or highest first. | Keep the selected order when loading more results. |
 | ☑ | Search suggestions | Show matching products and categories as the shopper types. | Selecting a suggestion opens the product or category. |
-| ☑ | Side-by-side comparison | Compare up to three variants within the same category. | Open `/compare` for category-specific attributes and keep the selection across pages. |
+| ☑ | Side-by-side comparison | Compare up to three variants within the same category. | Select and compare variants directly on `/compare` and keep the selection across pages. |
 | ☑ | Size and fit guides | Help shoppers choose a size using product measurements. | For packs, show torso length ranges and how to measure. |
 | ☑ | Recently viewed products | Revisit products opened during a shopping session. | Show each product once, most recent first. |
 | ☑ | Ratings and reviews | Let verified buyers rate gear and describe their experience. | Show the average and rating count on cards and the product page. |

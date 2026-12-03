@@ -442,7 +442,7 @@
   gap: 20px;
   padding: clamp(20px, 3vw, 46px);
 }
-.collection-deals h1 {
+.collection-deals h2 {
   max-width: 9ch;
 }
 .featured-grid {
@@ -580,7 +580,7 @@
   .collection-deals {
     grid-template-columns: 1fr;
   }
-  .collection-deals h1 {
+  .collection-deals h2 {
     max-width: none;
     margin: 0;
   }

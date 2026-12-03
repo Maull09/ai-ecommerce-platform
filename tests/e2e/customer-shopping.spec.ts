@@ -79,8 +79,9 @@ test("a customer saves an address, purchases, reviews and buys again from anothe
     password = "local-test-walking";
   await page.goto("/");
   await page.getByRole("button", { name: "Add Ember Camp Mug to bag" }).click();
-  await page.getByRole("button", { name: "Account", exact: true }).click();
-  let panel = page.getByRole("dialog");
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  let panel = page.getByRole("main");
   await panel.getByRole("button", { name: "Create an account" }).click();
   await panel.getByLabel("Email", { exact: true }).fill(email);
   await panel.getByLabel("Password").fill(password);
@@ -103,15 +104,15 @@ test("a customer saves an address, purchases, reviews and buys again from anothe
   try {
     const next = await device.newPage();
     await next.goto("/");
-    await next.getByRole("button", { name: "Account", exact: true }).click();
-    panel = next.getByRole("dialog");
+    await next.getByRole("link", { name: "Account", exact: true }).click();
+    panel = next.getByRole("main");
     await panel.getByLabel("Email", { exact: true }).fill(email);
     await panel.getByLabel("Password").fill(password);
     await panel.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(panel).toContainText("18 Valley Road");
     await panel.getByRole("button", { name: "Buy again" }).click();
     await expect(panel.getByRole("status")).toContainText("ember-cream-350");
-    await next.keyboard.press("Escape");
+    await next.getByRole("link", { name: "Continue shopping" }).click();
     await next
       .locator(".grid")
       .getByRole("link", { name: "Ember Camp Mug", exact: true })
@@ -126,7 +127,7 @@ test("a customer saves an address, purchases, reviews and buys again from anothe
       "Fits in my trail kitchen.",
     );
     await next.keyboard.press("Escape");
-    await next.getByRole("button", { name: "Account", exact: true }).click();
+    await next.getByRole("link", { name: "Account", exact: true }).click();
     await panel.getByRole("button", { name: "Sign out" }).click();
     await expect(
       panel.getByRole("button", { name: "Sign in", exact: true }),
