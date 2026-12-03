@@ -5,13 +5,21 @@ test("filter, sort, compare two pack sizes and revisit gear on mobile", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await expect(page.getByLabel("Sort by")).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Compare variant" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Compare gear", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Compare variant" }).first(),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   await page.getByLabel("Sort by").selectOption("price-asc");
   await expect(page.locator("article").first()).toContainText("Ember Camp Mug");
   await page.getByLabel("Sort by").selectOption("price-desc");
   await expect(page.locator("article").first()).toContainText(
     "Juniper Dome Tent",
   );
-  await page.getByRole("button", { name: "Filters", exact: true }).click();
   await page.getByLabel("Capacity (liters)").fill("20");
   await page.getByLabel("Laptop fit").selectOption("15");
   await page.getByLabel("Waterproof shell").check();
@@ -103,6 +111,10 @@ test("a customer saves an address, purchases, reviews and buys again from anothe
     await next
       .locator(".grid")
       .getByRole("link", { name: "Ember Camp Mug", exact: true })
+      .click();
+    await next
+      .locator("summary")
+      .filter({ hasText: "Ratings and reviews" })
       .click();
     await next.getByLabel("Your rating").selectOption("5");
     await next.getByLabel("Your review").fill("Fits in my trail kitchen.");

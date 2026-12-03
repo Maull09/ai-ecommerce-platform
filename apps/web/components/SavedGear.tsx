@@ -159,15 +159,21 @@ export function GearBundles({
               {k.regular_cents > k.cents && (
                 <small>Sale savings {money(k.regular_cents - k.cents)}</small>
               )}
-              <ul>
-                {k.items.map((i) => (
-                  <li key={i.sku}>
-                    <span>{i.quantity} ×</span>
-                    <a href={gearLink(i)}>{i.name}</a>
-                    <small>{i.specs.split(" · ")[0]}</small>
-                  </li>
-                ))}
-              </ul>
+              <details className="kit-contents">
+                <summary>
+                  Inside the kit (
+                  {k.items.reduce((total, item) => total + item.quantity, 0)})
+                </summary>
+                <ul>
+                  {k.items.map((i) => (
+                    <li key={i.sku}>
+                      <span>{i.quantity} ×</span>
+                      <a href={gearLink(i)}>{i.name}</a>
+                      <small>{i.specs.split(" · ")[0]}</small>
+                    </li>
+                  ))}
+                </ul>
+              </details>
               {k.available ? (
                 <ActionForm
                   label={"Add " + k.name + " to bag"}

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ShoppingBag, MapPin, Clock3 } from "lucide-react";
+import { ArrowLeft, ShoppingBag, Clock3 } from "lucide-react";
 import { CatalogPhoto } from "./CatalogPhoto";
 import { SaveVariant } from "./SavedGear";
 import { ConversationTools } from "./ConversationTools";
@@ -54,7 +54,6 @@ type Props = {
   choose: (p: Product) => void;
   ready: boolean;
   add: () => void;
-  openBag: () => void;
   compare: ReactNode;
   compareActions: ReactNode;
 };
@@ -64,11 +63,11 @@ export function ProductDetail({
   choose,
   ready,
   add,
-  openBag,
   compare,
   compareActions,
 }: Props) {
   const specs = p.specs.split(" · ");
+  const singleColor = variants.every((v) => v.color === p.color);
   return (
     <main className="product-page">
       <nav className="breadcrumbs" aria-label="Breadcrumb">
@@ -77,13 +76,10 @@ export function ProductDetail({
         </a>
         <span>/</span>
         <a href={"/category/" + encodeURIComponent(p.category)}>{p.category}</a>
-        <span>/</span>
-        <span>{p.name}</span>
       </nav>
       <div className="product-spread">
         <CatalogPhoto key={p.sku} product={p} />
         <section className="purchase-panel">
-          <p className="product-kicker">{p.category}</p>
           <h1>{p.name}</h1>
           <p className="product-material">{specs.slice(1).join(" · ")}</p>
           <ProductPrice p={p} />
@@ -91,7 +87,7 @@ export function ProductDetail({
             <FlashClock end={p.sale_end} />
           )}
           <fieldset className="variant-picks">
-            <legend>Choose a variant</legend>
+            <legend>{singleColor ? p.color : "Choose a variant"}</legend>
             {variants.map((v) => (
               <a
                 key={v.sku}
@@ -104,7 +100,7 @@ export function ProductDetail({
                 }}
               >
                 <strong>{v.specs.split(" · ")[0]}</strong>
-                <span>{v.color}</span>
+                {!singleColor && <span>{v.color}</span>}
               </a>
             ))}
           </fieldset>
@@ -124,9 +120,6 @@ export function ProductDetail({
                   ? "Preorder this variant"
                   : "Add to bag"}
             </button>
-            <button onClick={openBag} disabled={!ready}>
-              View bag
-            </button>
           </div>
           <div className="product-secondary">
             <SaveVariant key={p.sku} product={p} />
@@ -135,44 +128,27 @@ export function ProductDetail({
           {compareActions && (
             <div className="compare-actions">{compareActions}</div>
           )}
-          <div className="store-stock">
-            <h2>
-              <MapPin size={16} /> Store availability
-            </h2>
-            <dl>
-              <div>
-                <dt>Downtown</dt>
-                <dd>{p.available - p.trailhead} available</dd>
-              </div>
-              <div>
-                <dt>Trailhead</dt>
-                <dd>{p.trailhead} available</dd>
-              </div>
-            </dl>
+          <div className="product-info">
+            <details className="gear-section store-stock">
+              <summary>
+                Store availability <small>{p.available} available</small>
+              </summary>
+              <dl>
+                <div>
+                  <dt>Downtown</dt>
+                  <dd>{p.available - p.trailhead} available</dd>
+                </div>
+                <div>
+                  <dt>Trailhead</dt>
+                  <dd>{p.trailhead} available</dd>
+                </div>
+              </dl>
+            </details>
+            <FitGuide items={variants} />
+            <ConversationTools key={p.sku} sku={p.sku} />
+            <ProductReviews key={p.product_code} code={p.product_code} />
           </div>
         </section>
-      </div>
-      <div className="product-info">
-        <section className="product-facts">
-          <h2>Product details</h2>
-          <dl>
-            <div>
-              <dt>Color</dt>
-              <dd>{p.color}</dd>
-            </div>
-            <div>
-              <dt>Variant</dt>
-              <dd>{specs[0]}</dd>
-            </div>
-            <div>
-              <dt>Item code</dt>
-              <dd>{p.sku}</dd>
-            </div>
-          </dl>
-          <FitGuide items={variants} />
-          <ConversationTools key={p.sku} sku={p.sku} />
-        </section>
-        <ProductReviews key={p.product_code} code={p.product_code} />
       </div>
     </main>
   );

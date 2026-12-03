@@ -122,7 +122,7 @@ test("a shared variant, gallery and category lead to a question and staff handof
   await expect(
     page.getByRole("heading", { name: "Packs", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "All gear", exact: true }).click();
+  await page.getByLabel("Category", { exact: true }).selectOption("All gear");
   await page.getByLabel("Search gear").fill("cantenn");
   await page.getByRole("button", { name: /Did you mean canteen/ }).click();
   await expect(page.locator("article").first()).toContainText("Canteen");

@@ -70,7 +70,7 @@ test("a shopper completes a simulated purchase inside the chat panel", async ({
 test("mobile category and dedicated product navigation", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Hydration", exact: true }).click();
+  await page.getByLabel("Category", { exact: true }).selectOption("Hydration");
   await expect(page.locator("article")).toHaveCount(1);
   await page.getByRole("link", { name: "Mesa Canteen", exact: true }).click();
   await expect(

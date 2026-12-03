@@ -116,6 +116,8 @@ export function FitGuide({ items }: { items: Product[] }) {
               ? "Torso " + v.torso_min_cm + "–" + v.torso_max_cm + " cm. "
               : ""}
             {v.specs.split(" · ").slice(1).join(" · ")}
+            <br />
+            <small>Item code {v.sku}</small>
           </li>
         ))}
       </ul>
@@ -150,8 +152,15 @@ export function ProductReviews({ code }: { code: string }) {
     };
   }, [path]);
   return (
-    <section className="gear-section">
-      <h3>Ratings and reviews</h3>
+    <details className="gear-section review-disclosure">
+      <summary>
+        Ratings and reviews{" "}
+        {data && data.count > 0 && (
+          <small>
+            {Number(data.average).toFixed(1)} / 5 ({data.count})
+          </small>
+        )}
+      </summary>
       {error && <p role="alert">{error}</p>}
       {data ? (
         <>
@@ -259,6 +268,6 @@ export function ProductReviews({ code }: { code: string }) {
       ) : (
         !error && <p>Loading reviews…</p>
       )}
-    </section>
+    </details>
   );
 }

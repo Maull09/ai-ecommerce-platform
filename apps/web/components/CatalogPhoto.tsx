@@ -1,3 +1,4 @@
+import { Link2 } from "lucide-react";
 import { useState } from "react";
 import { type Product, gearLink } from "./client";
 export function CatalogPhoto({ product: p }: { product: Product }) {
@@ -24,6 +25,8 @@ export function CatalogPhoto({ product: p }: { product: Product }) {
           {photos.map((v, i) => (
             <button
               key={i}
+              aria-label={i === 0 ? "Overview" : v.label}
+              title={i === 0 ? "Overview" : v.label}
               onClick={() => {
                 setIndex(i);
                 setZoom(false);
@@ -31,13 +34,14 @@ export function CatalogPhoto({ product: p }: { product: Product }) {
               aria-pressed={index === i}
             >
               <img src={v.image} alt="" />
-              <span>{i === 0 ? "Overview" : v.label}</span>
             </button>
           ))}
         </div>
       )}
       <button
         className="photo-share"
+        aria-label="Copy variant link"
+        title="Copy variant link"
         onClick={async () => {
           const url = new URL(gearLink(p), location.origin);
           try {
@@ -48,7 +52,7 @@ export function CatalogPhoto({ product: p }: { product: Product }) {
           }
         }}
       >
-        Copy variant link
+        <Link2 size={18} />
       </button>
       <small role="status">{message}</small>
     </section>

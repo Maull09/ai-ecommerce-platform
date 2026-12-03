@@ -5,11 +5,12 @@ import {
   MountainSnow,
   ShoppingBag,
   Compass,
-  ArrowUpRight,
+  UserRound,
   ArrowRight,
   Plus,
   X,
   SlidersHorizontal,
+  Columns2,
 } from "lucide-react";
 import { api, problem, gearLink, type Cart, type Product } from "./client";
 import { GearBundles } from "./SavedGear";
@@ -71,6 +72,7 @@ function Storefront({
   const [waterproof, setWaterproof] = useState(false),
     [inStock, setInStock] = useState(false);
   const [comparison, setComparison] = useState<Product[]>([]);
+  const [compareMode, setCompareMode] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
   useEffect(() => {
     try {
@@ -374,10 +376,20 @@ function Storefront({
     seen.add(p.product_code);
     return true;
   });
+  const activeFilters = [
+    offer !== "all",
+    sort !== "name",
+    semantic,
+    budget,
+    capacity,
+    laptop,
+    waterproof,
+    inStock,
+  ].filter(Boolean).length;
   const count = bag.items.reduce((s, i) => s + i.quantity, 0);
   return (
     <>
-      <header>
+      <header className="shop-header">
         <a className="brand" href="/">
           <MountainSnow />
           Fieldwork<span>Supply Co.</span>
@@ -385,23 +397,32 @@ function Storefront({
         <nav>
           <a href="/#catalog">Shop gear</a>
           <a href="/#bundles">Gear bundles</a>
-          <button onClick={() => setActive("chat")} disabled={!ready}>
-            <Compass size={17} /> Field guide
+          <button
+            aria-label="Ask the field guide"
+            title="Ask the field guide"
+            onClick={() => setActive("chat")}
+            disabled={!ready}
+          >
+            <Compass size={19} /> <span>Field guide</span>
           </button>
         </nav>
         <button
+          aria-label="Account"
+          title="Account"
           className="account-link"
           disabled={!ready}
           onClick={() => setActive("account")}
         >
-          Account
+          <UserRound size={19} />
         </button>
         <button
           className="bagbtn"
+          aria-label={"Bag " + count}
           onClick={() => setActive("bag")}
           disabled={!ready}
         >
-          <ShoppingBag size={17} /> Bag <span>{count}</span>
+          <ShoppingBag size={17} /> <span className="bag-label">Bag</span>{" "}
+          <span>{count}</span>
         </button>
       </header>
       {initialProduct ? (
@@ -412,7 +433,6 @@ function Storefront({
             choose={chooseVariant}
             ready={ready && !busy}
             add={() => add(selected)}
-            openBag={() => setActive("bag")}
             compare={compareButton(selected)}
             compareActions={
               comparison.length > 0 && (
@@ -440,15 +460,11 @@ function Storefront({
                 alt="A hiker crossing a sunlit alpine ridge"
               />
               <div className="hero-content">
-                <div className="eyebrow">
-                  <i /> Trail collection
-                </div>
                 <h1>
                   Take the
                   <br />
                   <em>long way.</em>
                 </h1>
-                <p>Trail packs, hydration, and everyday carry.</p>
                 <a href="#catalog" className="hero-cta">
                   Explore the gear <ArrowRight size={17} />
                 </a>
@@ -464,33 +480,25 @@ function Storefront({
           )}
           <section id="catalog" className="catalog">
             <div className="cataloghead">
-              <div>
-                <h2>
-                  Shop the gear<span>.</span>
-                </h2>
-              </div>
+              {category === "All gear" && <h2>Shop the gear</h2>}
               <button
-                className="guidebtn"
-                onClick={() => setActive("chat")}
-                disabled={!ready}
+                className="compare-mode"
+                aria-pressed={compareMode}
+                onClick={() => setCompareMode(!compareMode)}
               >
-                <Compass size={21} /> Ask the field guide{" "}
-                <ArrowUpRight size={16} />
+                <Columns2 size={16} /> Compare gear
               </button>
             </div>
             <div className="toolbar">
-              <div className="tabs">
+              <select
+                aria-label="Category"
+                value={category}
+                onChange={(e) => navigateCategory(e.target.value)}
+              >
                 {["All gear", ...categories].map((c) => (
-                  <button
-                    className={category === c ? "chosen" : ""}
-                    aria-pressed={category === c}
-                    key={c}
-                    onClick={() => navigateCategory(c)}
-                  >
-                    {c}
-                  </button>
+                  <option key={c}>{c}</option>
                 ))}
-              </div>
+              </select>
               <GearSearch
                 query={query}
                 setQuery={setQuery}
@@ -500,12 +508,18 @@ function Storefront({
               <button
                 className="filterbtn"
                 aria-expanded={filters}
+                aria-controls="catalog-options"
                 onClick={() => setFilters(!filters)}
               >
                 <SlidersHorizontal size={17} /> Filters
+                {activeFilters > 0 && <span> ({activeFilters})</span>}
               </button>
             </div>
-            <div className="catalog-controls">
+            <div
+              className="catalog-controls filter-panel"
+              id="catalog-options"
+              hidden={!filters}
+            >
               <label>
                 Offers
                 <select
@@ -535,70 +549,66 @@ function Storefront({
                 />{" "}
                 Search by intended use
               </label>
-              {comparison.length > 0 && (
-                <>
-                  <span>Comparing {comparison[0].category}</span>
-                  {showComparison}
-                  <button onClick={() => setComparison([])}>
-                    Clear selection
-                  </button>
-                </>
-              )}
+              <label className="filter">
+                Maximum price{" "}
+                <select
+                  value={budget}
+                  onChange={(e) => setBudget(e.target.value)}
+                >
+                  <option value="">Any price</option>
+                  <option value="5000">$50</option>
+                  <option value="10000">$100</option>
+                </select>
+              </label>
+              <label>
+                Capacity (liters)
+                <input
+                  type="number"
+                  min="0.001"
+                  step="any"
+                  value={capacity}
+                  placeholder="Any"
+                  onChange={(e) => setCapacity(e.target.value)}
+                />
+              </label>
+              <label>
+                Laptop fit
+                <select
+                  value={laptop}
+                  onChange={(e) => setLaptop(e.target.value)}
+                >
+                  <option value="">Any size</option>
+                  {[13, 14, 15, 16, 17].map((n) => (
+                    <option value={n} key={n}>
+                      {n} inches
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={waterproof}
+                  onChange={(e) => setWaterproof(e.target.checked)}
+                />{" "}
+                Waterproof shell
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={inStock}
+                  onChange={(e) => setInStock(e.target.checked)}
+                />{" "}
+                In stock only
+              </label>
             </div>
-            {filters && (
-              <div className="catalog-controls">
-                <label className="filter">
-                  Maximum price{" "}
-                  <select
-                    value={budget}
-                    onChange={(e) => setBudget(e.target.value)}
-                  >
-                    <option value="">Any price</option>
-                    <option value="5000">$50</option>
-                    <option value="10000">$100</option>
-                  </select>
-                </label>
-                <label>
-                  Capacity (liters)
-                  <input
-                    type="number"
-                    min="0.001"
-                    step="any"
-                    value={capacity}
-                    placeholder="Any"
-                    onChange={(e) => setCapacity(e.target.value)}
-                  />
-                </label>
-                <label>
-                  Laptop fit
-                  <select
-                    value={laptop}
-                    onChange={(e) => setLaptop(e.target.value)}
-                  >
-                    <option value="">Any size</option>
-                    {[13, 14, 15, 16, 17].map((n) => (
-                      <option value={n} key={n}>
-                        {n} inches
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={waterproof}
-                    onChange={(e) => setWaterproof(e.target.checked)}
-                  />{" "}
-                  Waterproof shell
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={inStock}
-                    onChange={(e) => setInStock(e.target.checked)}
-                  />{" "}
-                  In stock only
-                </label>
+            {comparison.length > 0 && (
+              <div className="catalog-controls comparison-strip">
+                <span>Comparing {comparison[0].category}</span>
+                {showComparison}
+                <button onClick={() => setComparison([])}>
+                  Clear selection
+                </button>
               </div>
             )}
             {error && (
@@ -613,27 +623,27 @@ function Storefront({
                   <a className="photo" href={gearLink(p)}>
                     <img src={p.image} alt={p.name + " in " + p.color} />
                   </a>
-                  <div className="productmeta">
-                    {p.category} <span> / </span> {p.specs.split(" · ")[0]}
-                  </div>
-                  <div className="producttitle">
-                    <a href={gearLink(p)}>{p.name}</a>
-                    <ProductPrice p={p} />
-                  </div>
-                  <div className="cardfoot">
-                    <small>
-                      {p.color}
-                      {preorder(p) ? " · Preorder" : ""}
-                    </small>
+                  <div className="card-caption">
+                    <div className="producttitle">
+                      <a href={gearLink(p)}>{p.name}</a>
+                      <ProductPrice p={p} />
+                      {!p.available ? (
+                        <small>Out of stock</small>
+                      ) : (
+                        preorder(p) && <small>Preorder</small>
+                      )}
+                    </div>
                     <button
+                      className="quick-add"
                       aria-label={"Add " + p.name + " to bag"}
-                      disabled={!ready || busy || p.available === 0}
+                      title={"Add " + p.name + " to bag"}
+                      disabled={!ready || busy || !p.available}
                       onClick={() => add(p)}
                     >
-                      <Plus size={16} />
+                      <Plus size={18} />
                     </button>
                   </div>
-                  {compareButton(p)}
+                  {compareMode && compareButton(p)}
                 </article>
               ))}
             </div>

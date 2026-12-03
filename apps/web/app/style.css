@@ -46,7 +46,8 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+summary:focus-visible {
   outline: 3px solid #ae5c32;
   outline-offset: 3px;
 }
@@ -117,7 +118,7 @@ header nav button {
   border-color: #aaa99c;
   font-size: 14px;
 }
-.bagbtn span {
+.bagbtn span:last-child {
   font: 12px monospace;
   background: #ecece2;
   padding: 1px 5px;
@@ -233,10 +234,8 @@ main {
   display: flex;
   align-items: center;
 }
-.cataloghead {
-  justify-content: space-between;
-  gap: 12px;
-}
+.cataloghead { justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.compare-mode { margin-left: auto; display: flex; align-items: center; gap: 6px; border-color: transparent; min-height: 44px; font-size: 14px; }
 .catalog h2 {
   font:
     normal clamp(40px, 4vw, 65px)/1.1 Georgia,
@@ -261,16 +260,6 @@ main {
   padding: 12px 0;
   margin: 5px 0 20px;
 }
-.tabs {
-  gap: 4px;
-  flex-wrap: wrap;
-}
-.tabs button {
-  border: 0;
-  font-size: 13px;
-  padding: 8px 12px;
-}
-.tabs .chosen,
 .primary,
 .composer button {
   background: #253e31;
@@ -336,7 +325,7 @@ main {
 }
 .producttitle a {
   font:
-    normal clamp(20px, 2vw, 32px) Georgia,
+    normal clamp(19px, 1.75vw, 28px) Georgia,
     serif;
   letter-spacing: -0.8px;
   border: 0;
@@ -773,9 +762,55 @@ textarea {
   border: 0;
   text-align: left;
 }
-.cardfoot + button {
-  margin-top: 8px;
-  font-size: 13px;
+.card-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 0 8px;
+}
+.card-caption .producttitle {
+  display: grid;
+  justify-content: start;
+  gap: 5px;
+}
+.quick-add, .shop-header .account-link {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+}
+.shop-header .account-link { border: 0; }
+.shop-header { gap: clamp(8px, 2.2vw, 32px); }
+.toolbar > select { width: auto; max-width: 46%; font-size: 14px; }
+.toolbar .search { min-width: 0; }
+.toolbar .search input { min-width: 0; }
+.toolbar .filterbtn { min-height: 44px; }
+.filter-panel[hidden] { display: none; }
+.filter-panel {
+  padding: 18px;
+  border-radius: 8px;
+  background: #f0f1e9;
+  gap: 16px 24px;
+}
+.grid article > button { margin: 0 0 6px; font-size: 13px; }
+.comparison-strip { font-size: 14px; }
+@media (max-width: 740px) {
+  .shop-header { gap: 4px; padding-inline: 3%; }
+  .shop-header .bagbtn { min-height: 44px; padding-inline: 8px; }
+  .shop-header .bag-label { display: none; }
+  .shop-header nav { display: flex; margin-left: auto; }
+  .shop-header nav button { min-width: 44px; min-height: 44px; justify-content: center; }
+  .shop-header nav button span { display: none; }
+  .shop-header .account-link { margin-left: 0; }
+  .toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .toolbar .search { grid-column: 1 / -1; grid-row: 1; border-bottom: 1px solid var(--line); }
+  .toolbar .search input { min-height: 42px; }
+  .toolbar > select { max-width: 100%; }
+  .card-caption { gap: 5px; }
 }
 button[aria-pressed="true"]:not(.chosen) {
   border-color: var(--ink);
