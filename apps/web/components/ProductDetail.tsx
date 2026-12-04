@@ -183,10 +183,10 @@ export function ProductDetail({
             </div>
           </dl>
         </section>
-        <section className="detail-block product-info">
+        <section className="detail-block">
           <FitGuide items={variants} />
         </section>
-        <section className="detail-block product-info">
+        <section className="detail-block">
           <ConversationTools key={p.sku} sku={p.sku} />
         </section>
         <ProductReviews key={p.product_code} code={p.product_code} />

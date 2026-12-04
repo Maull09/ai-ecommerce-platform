@@ -114,7 +114,9 @@ test("a shared variant, gallery and category lead to a question and staff handof
     .click();
   await expect(page.getByAltText("Padded laptop sleeve")).toBeVisible();
   await page.getByRole("button", { name: "Zoom photo" }).click();
-  await page.getByText("Product questions and answers").click();
+  await expect(
+    page.getByRole("heading", { name: "Product questions and answers" }),
+  ).toBeVisible();
   await page.getByLabel("Question about this variant").fill(question);
   await page.getByRole("button", { name: "Ask a question" }).click();
   await expect(page.getByText(question)).toBeVisible();
@@ -158,7 +160,9 @@ test("a shared variant, gallery and category lead to a question and staff handof
   await page.getByText("Contact store staff").click();
   await expect(panel.getByText("Try the 20 L pack.")).toBeVisible();
   await page.goto("/?product=ridgeline&variant=summit-large");
-  await page.getByText("Product questions and answers").click();
+  await expect(
+    page.getByRole("heading", { name: "Product questions and answers" }),
+  ).toBeVisible();
   await expect(page.getByText("It closes with a tab.").first()).toBeVisible();
 });
 test("pickup quote shows the discount, ETA, receipt and collection timeline", async ({

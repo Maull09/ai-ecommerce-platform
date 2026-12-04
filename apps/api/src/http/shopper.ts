@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
   account,
+  displayNameInput,
   digest,
   authenticate,
   shopper,
@@ -109,6 +110,7 @@ export function shopperRoutes(app: FastifyInstance) {
     return user
       ? {
           email: user.email,
+          displayName: user.display_name ?? user.email.split("@")[0],
           verified: user.verified,
           points: user.points,
           sessions: (
@@ -120,6 +122,17 @@ export function shopperRoutes(app: FastifyInstance) {
           addresses: await addresses(user.shopper),
         }
       : { email: null, addresses: [] };
+  });
+  app.post("/shop/account/profile", async (r) => {
+    const { shopper } = await signedIn(r);
+    const { displayName } = z
+      .object({ displayName: displayNameInput })
+      .parse(r.body);
+    await pool.query("UPDATE customers SET display_name=$2 WHERE shopper=$1", [
+      shopper,
+      displayName,
+    ]);
+    return { ok: true };
   });
   app.post("/shop/account/address", async (r) => {
     await saveAddress((await signedIn(r)).shopper, r.body);

@@ -3,6 +3,8 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  Backpack,
+  PackageOpen,
   MountainSnow,
   ShoppingBag,
   Compass,
@@ -406,9 +408,15 @@ function Storefront({
           Fieldwork<span>Supply Co.</span>
         </a>
         <nav>
-          <a href="/#catalog">Shop gear</a>
-          <a href="/#bundles">Gear bundles</a>
-          <a href="/compare">Compare</a>
+          <a href="/#catalog">
+            <Backpack size={17} aria-hidden="true" /> Shop gear
+          </a>
+          <a href="/#bundles">
+            <PackageOpen size={17} aria-hidden="true" /> Gear bundles
+          </a>
+          <a href="/compare">
+            <Columns2 size={17} aria-hidden="true" /> Compare
+          </a>
           <button
             aria-label="Ask the field guide"
             title="Ask the field guide"
@@ -420,11 +428,14 @@ function Storefront({
         </nav>
         <a
           href="/account"
-          aria-label="Account"
-          title="Account"
+          aria-label={
+            bag.profileName ? "Account, " + bag.profileName : "Account"
+          }
+          title={bag.profileName || "Account"}
           className="account-link"
         >
           <UserRound size={19} />
+          <span>{bag.profileName || "Account"}</span>
         </a>
         <a href="/bag" className="bagbtn" aria-label={"Bag " + count}>
           <ShoppingBag size={17} /> <span className="bag-label">Bag</span>{" "}
@@ -523,7 +534,11 @@ function Storefront({
                 </div>
               </section>
               <div className="home-collections">
-                <FeaturedGear revision={revision} />
+                <FeaturedGear
+                  revision={revision}
+                  ready={ready}
+                  openChat={() => setActive("chat")}
+                />
                 <GearBundles
                   version={bag.version}
                   refresh={refresh}

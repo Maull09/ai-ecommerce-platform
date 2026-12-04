@@ -29,7 +29,7 @@ test("full catalog photos, a shared wishlist, a bundle and a gift quote", async 
   await page.getByRole("button", { name: "Save to wishlist" }).click();
   await expect(page.getByText("Saved to your account wishlist.")).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await page.getByRole("link", { name: /^Account(?:,|$)/ }).click();
   await page.getByText("Wishlist (1)", { exact: true }).click();
   await page.getByRole("button", { name: "Create read-only link" }).click();
   const link = await page.getByLabel("Read-only wishlist link").inputValue();

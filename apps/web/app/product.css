@@ -499,7 +499,8 @@
   text-underline-offset: 3px;
 }
 .shop-destination {
-  width: min(100%, 980px);
+  width: 100%;
+  max-width: none;
   padding: 20px clamp(16px, 4vw, 48px) 64px;
   min-height: 65vh;
 }
@@ -517,9 +518,32 @@
   border-radius: 14px;
   padding: clamp(16px, 3vw, 34px);
 }
-.shop-destination .bag {
-  max-width: 760px;
-  margin: auto;
+.shop-destination .bag-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  align-items: start;
+  gap: clamp(20px, 4vw, 64px);
+}
+.bag-page > .form {
+  margin: 0;
+}
+.bag-page h2 {
+  font:
+    normal 26px/1.2 Georgia,
+    serif;
+  margin: 0 0 14px;
+}
+.bag-page > .review,
+.bag-page > .recent-orders-heading,
+.bag-page > .order,
+.bag-page > [role="alert"] {
+  grid-column: 1/-1;
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .shop-destination .bag-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .shop-destination .gear-table {
   min-width: 460px;

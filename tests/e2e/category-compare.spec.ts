@@ -36,9 +36,16 @@ test("home collections lead to product details and the dedicated bag", async ({
   await expect(page.locator("footer a[href='/staff']")).toHaveCount(0);
   expect(
     await page
-      .locator("#deals, #popular, #bundles, #catalog")
+      .locator("#deals, #shopping-guide, #popular, #bundles, #catalog")
       .evaluateAll((nodes) => nodes.map((node) => node.id)),
-  ).toEqual(["deals", "popular", "bundles", "catalog"]);
+  ).toEqual(["deals", "shopping-guide", "popular", "bundles", "catalog"]);
+  await page.getByRole("button", { name: "Open shopping chat" }).click();
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByRole("button", { name: "View bag and checkout" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
   const deal = page.locator("#deals article").first();
   await expect(deal).toContainText("sold");
   await deal.locator(".producttitle a").click();
@@ -46,8 +53,12 @@ test("home collections lead to product details and the dedicated bag", async ({
     "Ratings and reviews",
   );
   await expect(
-    page.getByRole("heading", { name: "Specifications" }),
+    page.getByRole("heading", { name: "Specifications", exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Variant specifications" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Question about this variant")).toBeVisible();
   await page.getByRole("button", { name: "Buy now" }).click();
   await expect(page).toHaveURL(/\/bag$/);
   await page.reload();
