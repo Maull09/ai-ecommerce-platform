@@ -28,16 +28,26 @@ const stages: Record<string, [string, LucideIcon]> = {
   exception: ["Payment under review", CircleAlert],
 };
 
-export function Timeline({ order }: { order: Order }) {
+export function Timeline({
+  order,
+  card = false,
+}: {
+  order: Order;
+  card?: boolean;
+}) {
+  const Container = card ? "section" : "details";
+  const Heading = card ? "h4" : "summary";
   const events = order.timeline ?? [];
   const steps = events.some((e) => e.status === order.status)
     ? events
     : [...events, { status: order.status, at: "" }];
   return (
-    <details className="order-timeline">
-      <summary>
+    <Container
+      className={card ? "order-timeline order-service" : "order-timeline"}
+    >
+      <Heading>
         <MapPin size={16} aria-hidden="true" /> Order timeline
-      </summary>
+      </Heading>
       <ol>
         {steps.map((event) => {
           const [label, Icon] = stages[event.status] ?? [event.status, Circle];
@@ -64,6 +74,6 @@ export function Timeline({ order }: { order: Order }) {
       {order.status === "pending" && (
         <p>Complete the simulated payment before the reservation expires.</p>
       )}
-    </details>
+    </Container>
   );
 }

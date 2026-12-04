@@ -22,7 +22,7 @@ export function ProductPrice({ p }: { p: Product }) {
     </span>
   );
 }
-function FlashClock({ end }: { end: string }) {
+export function FlashClock({ end }: { end: string }) {
   const [seconds, setSeconds] = useState<number | null>(null);
   useEffect(() => {
     const tick = () =>
@@ -56,7 +56,6 @@ type Props = {
   add: () => void;
   buy: () => void;
   compare: ReactNode;
-  compareActions: ReactNode;
 };
 export function ProductDetail({
   product: p,
@@ -66,7 +65,6 @@ export function ProductDetail({
   add,
   buy,
   compare,
-  compareActions,
 }: Props) {
   const specs = p.specs.split(" · ");
   const singleColor = variants.every((v) => v.color === p.color);
@@ -131,9 +129,6 @@ export function ProductDetail({
             <SaveVariant key={p.sku} product={p} />
             {compare}
           </div>
-          {compareActions && (
-            <div className="compare-actions">{compareActions}</div>
-          )}
           <div className="purchase-stock">
             <details className="gear-section store-stock">
               <summary>
@@ -177,10 +172,6 @@ export function ProductDetail({
                 <dd>{specs.slice(1).join(" · ")}</dd>
               </div>
             )}
-            <div>
-              <dt>Item code</dt>
-              <dd>{p.sku}</dd>
-            </div>
           </dl>
         </section>
         <section className="detail-block">

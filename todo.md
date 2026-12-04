@@ -36,6 +36,7 @@
 | ☑ | Product photo gallery | Browse several photos of a variant and zoom in on details. | For packs, include the interior, strap adjustment, and laptop sleeve. |
 | ☑ | Category pages | Open a dedicated page for a category and navigate back through breadcrumbs. | A link to Packs should work when opened in a fresh browser. |
 | ☑ | Search typo correction | Suggest a matching catalog term when a misspelling returns no gear. | Let the shopper accept “canteen” or keep the original search. |
+| ☑ | Show products for a suggested spelling | When an exact query returns no gear, display products for the suggested term and retain the original query. | Searching `dlta` should show Delta Camp Towel and “Did you mean delta?” together. Preserve active filters. |
 | ☑ | Review sorting and filtering | Read the newest reviews or filter by star rating. | Keep the overall rating visible when a filter is active. |
 | ☑ | Product questions and answers | Ask a question on a product page and read the staff reply. | Attach variant-specific answers to the relevant size or model. |
 | ☑ | Delivery estimates | Show an estimated arrival window for each shipping option before payment. | Use local transit times by destination and shipping speed. |
@@ -88,7 +89,6 @@
 | ☐ | Conversational kit builder | Ask the field guide to assemble gear for a trip within a total budget. | Show each variant and the combined price before adding the kit to the bag. |
 | ☐ | AI fit assistance | Suggest pack sizes from a shopper’s torso measurement and the product fit guide. | Flag overlapping size ranges so the shopper can compare both options. |
 | ☐ | Demand forecasting | Estimate how many units of each variant staff should reorder. | Compare forecasts against actual sales using locally seeded sales history. |
-| ☐ | Show products for a suggested spelling | When an exact query returns no gear, display products for the suggested term and retain the original query. | Searching `dlta` should show Delta Camp Towel and “Did you mean delta?” together. Preserve active filters. |
 | ☐ | Pickup-aware stock filters | Filter search results to variants in stock at the selected pickup counter. | Carry the counter selection through checkout. |
 | ☐ | Wishlist price changes | Show how the current price compares with the price when a variant was saved. | Distinguish a sale from a regular price change. |
 | ☐ | Gift message preview | Preview the recipient’s slip before confirming checkout. | Show wrapping and line breaks as they appear at fulfillment. |

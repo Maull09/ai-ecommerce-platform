@@ -81,3 +81,27 @@ test("chat host executes catalog and cart tools through MCP and persists the thr
     (await (await request.get("/assistant/history")).json()).at(-1).role,
   ).toBe("assistant");
 });
+
+test("shopper sends a message on the home page and the reply updates the same bag", async ({
+  page,
+}) => {
+  await page.route("**/assistant/turn", async (route) => {
+    const response = await route.fetch({
+      url: "http://127.0.0.1:3112/assistant/turn",
+    });
+    await route.fulfill({ response });
+  });
+  await page.goto("/");
+  const guide = page.locator("#shopping-guide");
+  await guide
+    .getByLabel("Message the field guide")
+    .fill("Add one waterproof pack under $100");
+  await guide.getByRole("button", { name: "Send message" }).click();
+  await expect(guide.locator(".bubble.assistant")).toContainText("Ridgeline");
+  await expect(
+    page.getByRole("link", { name: "Bag 1", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.reload();
+  await expect(guide.locator(".bubble.assistant")).toContainText("Ridgeline");
+});

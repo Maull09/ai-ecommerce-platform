@@ -56,6 +56,7 @@ function Storefront({
   const categoryRoute = useParams<{ name?: string }>();
   const [semantic, setSemantic] = useState(false),
     [correct, setCorrect] = useState<string | null>(null),
+    [nearby, setNearby] = useState<Product[]>([]),
     [searching, setSearching] = useState(false);
   function navigateCategory(name: string) {
     setCategory(name);
@@ -209,6 +210,7 @@ function Storefront({
     queryVersion.current++;
     setMore(false);
     setCorrect(null);
+    setNearby([]);
     setSearching(true);
     setError("");
     const useSemantic = semantic && !!query.trim();
@@ -225,8 +227,26 @@ function Storefront({
                 void api<{ suggestion: string | null }>(
                   "/shop/correction?query=" + encodeURIComponent(query),
                 )
-                  .then((v) => {
-                    if (valid) setCorrect(v.suggestion);
+                  .then(async ({ suggestion }) => {
+                    if (!valid || !suggestion) return;
+                    setCorrect(suggestion);
+                    const corrected = new URLSearchParams(filterQuery);
+                    corrected.set("query", suggestion);
+                    const rows = await api<Product[]>(
+                      "/shop/products?" + corrected,
+                    );
+                    if (valid)
+                      setNearby(
+                        rows
+                          .filter(
+                            (p, index) =>
+                              rows.findIndex(
+                                (other) =>
+                                  other.product_code === p.product_code,
+                              ) === index,
+                          )
+                          .slice(0, 4),
+                      );
                   })
                   .catch(() => {});
             }
@@ -326,30 +346,85 @@ function Storefront({
     );
   }
   function compareButton(p: Product) {
-    const included = comparison.some((v) => v.sku === p.sku);
     return (
       <button
-        aria-pressed={included}
-        disabled={
-          !storageReady ||
-          (!included &&
-            (comparison.length >= 3 ||
-              (comparison.length > 0 && comparison[0].category !== p.category)))
-        }
-        title={
-          comparison.length && comparison[0].category !== p.category
-            ? "Clear your " +
-              comparison[0].category +
-              " selection to compare " +
-              p.category
-            : undefined
-        }
-        onClick={() => toggleCompare(p)}
+        disabled={!storageReady}
+        onClick={() => {
+          const included = comparison.some((item) => item.sku === p.sku);
+          if (
+            included ||
+            (comparison.length < 3 &&
+              (!comparison.length || comparison[0].category === p.category))
+          ) {
+            try {
+              sessionStorage.setItem(
+                "fw_compare",
+                JSON.stringify(included ? comparison : [...comparison, p]),
+              );
+              location.assign("/compare");
+              return;
+            } catch {
+              // Carry the variant in the URL when session storage is unavailable.
+            }
+          }
+          const params = new URLSearchParams({
+            product: p.product_code,
+            variant: p.sku,
+          });
+          location.assign("/compare?" + params);
+        }}
       >
-        {included ? "Remove from comparison" : "Compare variant"}
+        Compare variant
       </button>
     );
   }
+  const [candidate, setCandidate] = useState<Product | null>(null);
+  useEffect(() => {
+    if (destination !== "compare") return;
+    const params = new URLSearchParams(location.search);
+    const code = params.get("product"),
+      variant = params.get("variant");
+    if (!code || !variant) return;
+    let current = true;
+    api<Product[]>("/shop/product/" + encodeURIComponent(code))
+      .then((rows) => {
+        if (!current) return;
+        const item = rows.find((p) => p.sku === variant);
+        if (item) setCandidate(item);
+        else setError("This variant is no longer available.");
+      })
+      .catch((e) => {
+        if (current) setError(problem(e));
+      });
+    return () => {
+      current = false;
+    };
+  }, [destination]);
+  const alreadySelected = comparison.some((p) => p.sku === candidate?.sku);
+  const categoryConflict =
+    !!candidate &&
+    !!comparison.length &&
+    candidate.category !== comparison[0].category;
+  function finishCandidate() {
+    setCandidate(null);
+    history.replaceState(null, "", "/compare");
+  }
+  useEffect(() => {
+    if (!candidate || !storageReady) return;
+    if (alreadySelected) finishCandidate();
+    else if (!categoryConflict && comparison.length < 3)
+      setComparison((items) =>
+        items.some((p) => p.sku === candidate.sku)
+          ? items
+          : [...items, candidate],
+      );
+  }, [
+    candidate,
+    storageReady,
+    alreadySelected,
+    categoryConflict,
+    comparison.length,
+  ]);
   const selectionKey = JSON.stringify(
     comparison.map((p) => [p.product_code, p.sku]),
   );
@@ -370,7 +445,12 @@ function Storefront({
         const rows = pairs.flatMap(([, sku]) =>
           latest.filter((p) => p.sku === sku),
         );
-        setComparison(rows.filter((p) => p.category === rows[0]?.category));
+        setComparison((current) =>
+          current.length === pairs.length &&
+          current.every((item, i) => item.sku === pairs[i][1])
+            ? rows.filter((p) => p.category === rows[0]?.category)
+            : current,
+        );
       })
       .catch((e) => {
         if (live) setError(problem(e));
@@ -379,11 +459,6 @@ function Storefront({
       live = false;
     };
   }, [destination, storageReady, selectionKey, revision]);
-  const showComparison = (
-    <a className="compare-page-link" href="/compare">
-      Compare selected ({comparison.length}/3)
-    </a>
-  );
   const seen = new Set<string>();
   const groups = products.filter((p) => {
     if (seen.has(p.product_code)) return false;
@@ -399,6 +474,24 @@ function Storefront({
     waterproof,
     inStock,
   ].filter(Boolean).length;
+  function shoppingChat(inline: boolean) {
+    return (
+      <Chat
+        inline={inline}
+        refresh={refresh}
+        checkoutPanel={(quote) => (
+          <Bag
+            key={quote?.id ?? "bag"}
+            bag={bag}
+            change={change}
+            onUpdate={refresh}
+            initialQuote={quote}
+          />
+        )}
+        select={select}
+      />
+    );
+  }
   const count = bag.items.reduce((s, i) => s + i.quantity, 0);
   return (
     <>
@@ -420,12 +513,22 @@ function Storefront({
           <button
             aria-label="Ask the field guide"
             title="Ask the field guide"
-            onClick={() => setActive("chat")}
+            onClick={() => {
+              if (!initialProduct && !destination && category === "All gear") {
+                const field = document.getElementById("home-guide-input");
+                field?.scrollIntoView({ block: "center" });
+                field?.focus({ preventScroll: true });
+              } else setActive("chat");
+            }}
             disabled={!ready}
           >
             <Compass size={19} /> <span>Field guide</span>
           </button>
         </nav>
+        <a href="/bag" className="bagbtn" aria-label={"Bag " + count}>
+          <ShoppingBag size={17} /> <span className="bag-label">Bag</span>{" "}
+          <span>{count}</span>
+        </a>
         <a
           href="/account"
           aria-label={
@@ -436,10 +539,6 @@ function Storefront({
         >
           <UserRound size={19} />
           <span>{bag.profileName || "Account"}</span>
-        </a>
-        <a href="/bag" className="bagbtn" aria-label={"Bag " + count}>
-          <ShoppingBag size={17} /> <span className="bag-label">Bag</span>{" "}
-          <span>{count}</span>
         </a>
       </header>
       {destination ? (
@@ -475,6 +574,31 @@ function Storefront({
             <p>Loading selection…</p>
           ) : (
             <>
+              {candidate &&
+                !alreadySelected &&
+                (categoryConflict || comparison.length >= 3) && (
+                  <section className="detail-block compare-request">
+                    <h2>Compare {candidate.name}</h2>
+                    {categoryConflict ? (
+                      <>
+                        <p>
+                          Your current selection is in {comparison[0].category}.
+                        </p>
+                        <button onClick={() => setComparison([candidate])}>
+                          Start a {candidate.category} comparison
+                        </button>
+                      </>
+                    ) : (
+                      <p>
+                        Remove one of the three selected variants to add this
+                        one.
+                      </p>
+                    )}
+                    <button onClick={finishCandidate}>
+                      Keep current selection
+                    </button>
+                  </section>
+                )}
               <ComparePicker
                 items={comparison}
                 add={toggleCompare}
@@ -496,16 +620,6 @@ function Storefront({
             add={() => add(selected)}
             buy={() => add(selected, true)}
             compare={compareButton(selected)}
-            compareActions={
-              comparison.length > 0 && (
-                <>
-                  {showComparison}
-                  <button onClick={() => setComparison([])}>
-                    Clear {comparison[0].category} selection
-                  </button>
-                </>
-              )
-            }
           />
         ) : (
           <main>
@@ -534,16 +648,20 @@ function Storefront({
                 </div>
               </section>
               <div className="home-collections">
-                <FeaturedGear
-                  revision={revision}
-                  ready={ready}
-                  openChat={() => setActive("chat")}
-                />
+                <FeaturedGear revision={revision} />
                 <GearBundles
                   version={bag.version}
                   refresh={refresh}
                   revision={revision}
                 />
+                <section
+                  id="shopping-guide"
+                  className="ai-shopping"
+                  aria-labelledby="ai-heading"
+                >
+                  <h2 id="ai-heading">Shop with the AI field guide</h2>
+                  {ready ? shoppingChat(true) : <p>Loading shopping chat…</p>}
+                </section>
               </div>
             </>
           ) : (
@@ -678,15 +796,6 @@ function Storefront({
                 In stock only
               </label>
             </div>
-            {comparison.length > 0 && (
-              <div className="catalog-controls comparison-strip">
-                <span>Comparing {comparison[0].category}</span>
-                {showComparison}
-                <button onClick={() => setComparison([])}>
-                  Clear selection
-                </button>
-              </div>
-            )}
             {error && (
               <p role="alert">
                 {error}{" "}
@@ -723,6 +832,19 @@ function Storefront({
               <button onClick={() => setQuery(correct)}>
                 Did you mean {correct}?
               </button>
+            )}
+            {!!nearby.length && correct && !groups.length && (
+              <section
+                className="nearby-products"
+                aria-label="Closest products"
+              >
+                <h3>Closest products</h3>
+                <div className="grid">
+                  {nearby.map((p) => (
+                    <ProductCard key={p.product_code} product={p} />
+                  ))}
+                </div>
+              </section>
             )}
             {more && (
               <button disabled={busy} onClick={loadMore}>
@@ -780,21 +902,7 @@ function Storefront({
             <X />
           </button>
         </div>
-        {active === "chat" && (
-          <Chat
-            refresh={refresh}
-            checkoutPanel={(quote) => (
-              <Bag
-                key={quote?.id ?? "bag"}
-                bag={bag}
-                change={change}
-                onUpdate={refresh}
-                initialQuote={quote}
-              />
-            )}
-            select={select}
-          />
-        )}
+        {active === "chat" && shoppingChat(false)}
         {active && notice && <p role="status">{notice}</p>}
         {active && error && <p role="alert">{error}</p>}
       </dialog>

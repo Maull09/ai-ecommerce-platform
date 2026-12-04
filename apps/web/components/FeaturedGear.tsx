@@ -1,18 +1,10 @@
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { api, problem, type Product } from "./client";
 import { ProductCard } from "./ProductCard";
 
-import { Compass, MessageCircle } from "lucide-react";
+import { FlashClock } from "./ProductDetail";
 type Picks = { deals: Product[]; popular: Product[] };
-export function FeaturedGear({
-  revision,
-  openChat,
-  ready,
-}: {
-  revision: number;
-  openChat: () => void;
-  ready: boolean;
-}) {
+export function FeaturedGear({ revision }: { revision: number }) {
   const [picks, setPicks] = useState<Picks | null>(null);
   const [error, setError] = useState("");
   const [expiry, setExpiry] = useState(0);
@@ -47,45 +39,33 @@ export function FeaturedGear({
     <>
       {error && <p role="alert">{error}</p>}
       {(["deals", "popular"] as const).map((key) => (
-        <Fragment key={key}>
-          <section id={key} className={"collection collection-" + key}>
-            {key === "deals" ? (
-              <h2>Flash sales &amp; discounts</h2>
-            ) : (
-              <h2>Popular gear</h2>
-            )}
-            {!picks ? (
-              !error && <p>Loading gear…</p>
-            ) : picks[key].length ? (
-              <div className="featured-grid">
-                {picks[key].map((p) => (
-                  <ProductCard key={p.sku} product={p} />
-                ))}
-              </div>
-            ) : (
-              <p>
-                {key === "deals"
-                  ? "No active offers right now."
-                  : "Bestsellers appear after the first paid order."}
-              </p>
-            )}
-          </section>
-          {key === "deals" && (
-            <section id="shopping-guide" className="ai-shopping">
-              <div>
-                <Compass size={28} aria-hidden="true" />
-                <h2>Shop with the AI field guide</h2>
-                <p>
-                  Tell the guide where you’re headed and your budget. Find gear,
-                  add it to your bag, and check out in chat.
-                </p>
-              </div>
-              <button disabled={!ready} onClick={openChat}>
-                <MessageCircle size={18} /> Open shopping chat
-              </button>
-            </section>
+        <section key={key} id={key} className={"collection collection-" + key}>
+          {key === "deals" ? (
+            <h2>Flash sales &amp; discounts</h2>
+          ) : (
+            <h2>Popular gear</h2>
           )}
-        </Fragment>
+          {!picks ? (
+            !error && <p>Loading gear…</p>
+          ) : picks[key].length ? (
+            <div className="featured-grid">
+              {picks[key].map((p) => (
+                <div key={p.sku}>
+                  <ProductCard product={p} />
+                  {key === "deals" && p.sale_kind === "flash" && p.sale_end && (
+                    <FlashClock end={p.sale_end} />
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p>
+              {key === "deals"
+                ? "No active offers right now."
+                : "Bestsellers appear after the first paid order."}
+            </p>
+          )}
+        </section>
       ))}
     </>
   );

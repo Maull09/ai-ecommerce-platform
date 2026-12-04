@@ -101,35 +101,101 @@
   min-width: 0;
 }
 .ai-shopping {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  margin: clamp(24px, 3vw, 44px) 0 0;
-  padding: clamp(24px, 3.5vw, 52px);
-  border-radius: 14px;
-  color: #fffdf5;
-  background: #284538;
+  margin: clamp(24px, 4vw, 60px) 0 0;
+  padding: clamp(26px, 5vw, 72px) clamp(14px, 4vw, 56px);
+  border: 1px solid #dce2d6;
+  border-radius: 16px;
+  background: #eff2eb;
 }
 .ai-shopping h2 {
+  margin: 0 0 24px;
+  text-align: center;
   font:
-    normal clamp(30px, 4vw, 52px) / 1.08 Georgia,
+    normal clamp(28px, 3.6vw, 48px) / 1.12 Georgia,
     serif;
-  margin: 8px 0;
+  letter-spacing: -0.035em;
 }
-.ai-shopping p {
-  max-width: 58ch;
-  color: #e1e9dc;
+.chat.inline-chat {
+  width: min(100%, 820px);
+  min-height: 0;
+  margin-inline: auto;
 }
-.ai-shopping button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
+.inline-chat .conversation {
   flex: none;
-  background: #faf8ed;
-  color: #253b2c;
-  min-height: 44px;
+  max-height: min(55vh, 380px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.inline-chat .bubble:not(.user) {
+  background: #fffefb;
+}
+.inline-chat .chat-actions {
+  order: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+.inline-chat .chat-actions > * {
+  margin: 0;
+}
+.inline-chat .chat-actions .gear-section {
+  border: 0;
+}
+.inline-chat .bag {
+  order: 3;
+}
+.inline-chat .composer {
+  position: static;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 7px 6px 18px;
+  border: 1px solid #c6cfc1;
+  border-radius: 32px;
+  background: white;
+  box-shadow: 0 4px 14px #253b2c0b;
+}
+.inline-chat .composer:focus-within {
+  outline: 2px solid #506c53;
+  outline-offset: 2px;
+}
+.inline-chat .composer input {
+  border: 0;
+  min-width: 0;
+  background: transparent;
+}
+.inline-chat .composer button {
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.shop-header .bagbtn {
+  margin-left: auto;
+}
+.shop-header .account-link {
+  margin-left: 0;
+}
+.compare-photo {
+  display: block;
+  width: clamp(75px, 12vw, 155px);
+  aspect-ratio: 4/3;
+  object-fit: contain;
+  background: #f0e9dd;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.compare-request {
+  margin-bottom: 16px;
+}
+.nearby-products h3 {
+  margin-block: 24px 12px;
+}
+.collection-deals .flash-clock {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
 }
 .variant-guide {
   display: grid;
@@ -171,7 +237,6 @@
     display: inline;
   }
   .shop-header .account-link {
-    margin-left: auto;
     max-width: min(28vw, 20ch);
   }
 }
@@ -186,13 +251,11 @@
   .account-identity {
     flex-wrap: wrap;
   }
-  .ai-shopping {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 16px;
-  }
 }
 @media (max-width: 415px) {
+  .shop-header {
+    column-gap: 3px;
+  }
   .shop-header nav {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -271,6 +334,66 @@
 }
 .order-timeline[open] summary::after {
   transform: rotate(180deg);
+}
+.bag .order {
+  min-width: 0;
+  padding: clamp(14px, 2.4vw, 30px);
+  border: 1px solid #cdd4c7;
+  border-radius: 12px;
+  background: #fafaf5;
+  gap: 14px;
+}
+.order-heading,
+.order-products li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+}
+.order-heading {
+  justify-content: space-between;
+}
+.order-heading span {
+  text-transform: capitalize;
+}
+.order-products {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.order-products li {
+  padding-block: 12px;
+  border-bottom: 1px solid #cdd4c7;
+}
+.order-products li:first-child {
+  border-top: 1px solid #cdd4c7;
+}
+.order-products li > div {
+  margin-right: auto;
+}
+.order-services {
+  display: grid;
+  gap: 12px;
+}
+.bag-page .order-services {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+}
+.order-services .order-service {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(14px, 2vw, 22px);
+  background: #fffefa;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.order-service h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.order-service .form {
+  margin: 0;
 }
 .order-timeline ol {
   list-style: none;

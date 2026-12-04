@@ -104,7 +104,7 @@ test("a shared variant, gallery and category lead to a question and staff handof
   const question = "Does the sleeve close? " + crypto.randomUUID(),
     excerpt = "Please help choose a pack. " + crypto.randomUUID();
   await page.goto("/?product=ridgeline&variant=summit-large");
-  const panel = page.getByRole("dialog");
+  const panel = page.locator("#shopping-guide");
   await expect(page).toHaveURL(/\/products\/ridgeline\?variant=summit-large$/);
   await expect(
     page.locator(".variant-picks [aria-current=true]"),
@@ -125,6 +125,14 @@ test("a shared variant, gallery and category lead to a question and staff handof
     page.getByRole("heading", { name: "Packs", exact: true }),
   ).toBeVisible();
   await page.getByLabel("Category", { exact: true }).selectOption("All gear");
+  await page.getByLabel("Search gear").fill("dlta");
+  await expect(
+    page.getByRole("button", { name: "Did you mean delta?" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Closest products" }),
+  ).toContainText("Delta Camp Towel");
+  await expect(page.getByLabel("Search gear")).toHaveValue("dlta");
   await page.getByLabel("Search gear").fill("cantenn");
   await page.getByRole("button", { name: /Did you mean canteen/ }).click();
   await expect(page.locator("#catalog article").first()).toContainText(
@@ -209,7 +217,9 @@ test("pickup quote shows the discount, ETA, receipt and collection timeline", as
   await expect(row).toContainText("collected");
   await page.reload();
   await page.getByRole("link", { name: /^Bag / }).click();
-  await panel.getByText("Order timeline").click();
+  await expect(
+    panel.getByRole("heading", { name: "Order timeline" }),
+  ).toBeVisible();
   await expect(
     panel
       .locator(".order-timeline [aria-current=step]")

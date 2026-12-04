@@ -47,11 +47,13 @@ test("filter, sort, compare two pack sizes and revisit gear on mobile", async ({
   await product
     .getByRole("button", { name: "Compare variant", exact: true })
     .click();
+  await expect(page).toHaveURL(/\/compare$/);
+  await page.goBack();
   await product.locator(".variant-picks a").filter({ hasText: "28 L" }).click();
   await product
     .getByRole("button", { name: "Compare variant", exact: true })
     .click();
-  await product.getByRole("link", { name: "Compare selected (2/3)" }).click();
+  await expect(page).toHaveURL(/\/compare$/);
   await expect(panel.getByRole("table")).toContainText("16 inches");
   await expect(panel.getByRole("table")).toContainText("15 inches");
   await page.keyboard.press("Escape");
@@ -125,7 +127,7 @@ test("a customer saves an address, purchases, reviews and buys again from anothe
     ).toBeVisible();
     await expect(panel).toContainText("18 Valley Road");
     await panel.getByRole("button", { name: "Buy again" }).click();
-    await expect(panel.getByRole("status")).toContainText("ember-cream-350");
+    await expect(panel.getByRole("status")).toContainText("Ember Camp Mug");
     await next.getByRole("link", { name: "Continue shopping" }).click();
     await next
       .locator(".grid")
