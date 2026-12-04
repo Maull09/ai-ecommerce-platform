@@ -7,6 +7,8 @@ import {
   type Product,
   type Order,
 } from "../../components/client";
+import { ChoiceField } from "../../components/ChoiceField";
+import { OrderLines } from "../../components/DashboardGear";
 import { StaffLogin } from "../../components/StaffLogin";
 import {
   StaffWorkspace,
@@ -185,6 +187,7 @@ export default function Staff() {
       handoffs: { id: string; excerpt: string }[];
       variants: Product[];
       orders: (Order & {
+        created: string;
         delivery: {
           email: string;
           address: string;
@@ -203,6 +206,7 @@ export default function Staff() {
     [error, setError] = useState("");
   const [filter, setFilter] = useState({ reference: "", status: "" });
   const [area, setArea] = useState<StaffArea>("overview");
+  const [editor, setEditor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   async function search(next: typeof filter) {
     const state = await api("/shop/staff/state?" + new URLSearchParams(next));
@@ -232,6 +236,7 @@ export default function Staff() {
           area={area}
           select={(next) => {
             setArea(next);
+            setEditor(null);
             if (next === "overview" && (filter.reference || filter.status))
               void search({ reference: "", status: "" }).catch((e) =>
                 setError(problem(e)),
@@ -249,6 +254,7 @@ export default function Staff() {
               action={async () => {
                 await api("/shop/staff/logout", {});
                 setData(null);
+                setEditor(null);
                 setArea("overview");
                 setFilter({ reference: "", status: "" });
                 setError("");
@@ -304,29 +310,45 @@ export default function Staff() {
           )}
           {area === "catalog" && data.member.role !== "fulfillment" && (
             <>
-              <details>
-                <summary>Create a variant</summary>
-                <VariantForm reload={reload} />
-              </details>
-              {data.variants.map((v) => (
-                <details key={v.sku}>
-                  <summary>
-                    <span className="inventory-row">
-                      <img loading="lazy" src={v.image} alt="" />
-                      <span>
-                        <strong>{v.name}</strong>
-                        <small>{v.sku}</small>
-                      </span>
-                      <span>{money(v.cents)}</span>
-                      <span>{v.available} available</span>
-                      <span className="staff-status">
-                        {v.published ? "Published" : "Draft"}
-                      </span>
-                    </span>
-                  </summary>
-                  <VariantForm v={v} reload={reload} />
-                </details>
-              ))}
+              {editor !== null ? (
+                <section className="dash-record">
+                  <button onClick={() => setEditor(null)}>
+                    Back to catalog
+                  </button>
+                  <h2>{editor ? "Edit variant" : "Create a variant"}</h2>
+                  <VariantForm
+                    key={editor}
+                    v={data.variants.find((v) => v.sku === editor)}
+                    reload={reload}
+                  />
+                </section>
+              ) : (
+                <>
+                  <button onClick={() => setEditor("")}>
+                    Create a variant
+                  </button>
+                  <div className="inventory-list">
+                    {data.variants.map((v) => (
+                      <button
+                        key={v.sku}
+                        className="inventory-row"
+                        onClick={() => setEditor(v.sku)}
+                      >
+                        <img loading="lazy" src={v.image} alt="" />
+                        <span>
+                          <strong>{v.name}</strong>
+                          <small>{v.sku}</small>
+                        </span>
+                        <span>{money(v.cents)}</span>
+                        <span>{v.available} available</span>
+                        <span className="staff-status">
+                          {v.published ? "Published" : "Draft"}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </>
           )}
           {area === "orders" && data.member.role !== "catalog" && (
@@ -349,26 +371,24 @@ export default function Staff() {
                     maxLength={36}
                   />
                 </label>
-                <label>
-                  Order status
-                  <select name="status" defaultValue={filter.status}>
-                    <option value="">All statuses</option>
-                    {[
-                      "pending",
-                      "paid",
-                      "shipped",
-                      "ready",
-                      "delivered",
-                      "collected",
-                      "refunded",
-                      "expired",
-                      "declined",
-                      "exception",
-                    ].map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                  </select>
-                </label>
+                <ChoiceField
+                  name="status"
+                  label="Order status"
+                  initial={filter.status}
+                  options={[
+                    { value: "", label: "All statuses" },
+                    "pending",
+                    "paid",
+                    "shipped",
+                    "ready",
+                    "delivered",
+                    "collected",
+                    "refunded",
+                    "expired",
+                    "declined",
+                    "exception",
+                  ]}
+                />
               </ActionForm>
               {data.delayedMail.map((job) => (
                 <p role="status" key={job.order_id + job.kind}>
@@ -379,25 +399,41 @@ export default function Staff() {
               ))}
               {!data.orders.length && <p>No orders match this search.</p>}
               {data.orders.map((o) => (
-                <details key={o.id}>
-                  <summary>
-                    <span className="order-row">
-                      <strong>#{o.id.slice(0, 8)}</strong>
-                      <span className="staff-status">{o.status}</span>
-                      <b>{money(o.summary.total)}</b>
-                    </span>
-                  </summary>
-                  <p>
-                    {o.delivery.email} · {o.delivery.address}
-                  </p>
-                  {o.summary.items.map((i) => (
-                    <p key={i.sku}>
-                      {i.quantity} × {i.name} · {i.sku}
-                    </p>
-                  ))}
-                  {o.summary.location && (
-                    <p>Fulfill from {o.summary.location}</p>
-                  )}
+                <article className="dash-record staff-order" key={o.id}>
+                  <div className="record-head">
+                    <h2>Order #{o.id.slice(0, 8)}</h2>
+                    <span className="staff-status">{o.status}</span>
+                    <b>{money(o.summary.total)}</b>
+                  </div>
+                  <dl className="record-facts">
+                    <div>
+                      <dt>Placed</dt>
+                      <dd>{new Date(o.created).toLocaleString()}</dd>
+                    </div>
+                    <div>
+                      <dt>Customer</dt>
+                      <dd>{o.delivery.email}</dd>
+                    </div>
+                    <div>
+                      <dt>
+                        {o.delivery.shipping === "pickup"
+                          ? "Pickup"
+                          : "Ship to"}
+                      </dt>
+                      <dd>
+                        {o.delivery.shipping === "pickup"
+                          ? o.delivery.pickup
+                          : o.delivery.address}
+                      </dd>
+                    </div>
+                    {o.summary.location && (
+                      <div>
+                        <dt>Fulfill from</dt>
+                        <dd>{o.summary.location}</dd>
+                      </div>
+                    )}
+                  </dl>
+                  <OrderLines items={o.summary.items} showSku />
                   {!!o.summary.giftFee && (
                     <section aria-label="Gift slip">
                       <h3>Gift slip</h3>
@@ -409,22 +445,12 @@ export default function Staff() {
                         Open printable gift slip
                       </a>
                       <p>{o.summary.giftMessage || "Gift wrapped"}</p>
-                      <ul>
-                        {o.summary.items.map((i) => (
-                          <li key={i.sku}>
-                            {i.quantity} × {i.name} · {i.sku}
-                          </li>
-                        ))}
-                      </ul>
                     </section>
                   )}
                   {o.tracking && (
                     <p>
                       {o.carrier} · {o.tracking}
                     </p>
-                  )}
-                  {o.delivery.shipping === "pickup" && (
-                    <p>Pickup at {o.delivery.pickup}</p>
                   )}
                   {(["ready", "collected", "delivered", "refunded"] as const)
                     .filter((s) =>
@@ -490,22 +516,30 @@ export default function Staff() {
                       <button>Mark shipped</button>
                     </form>
                   )}
-                </details>
+                </article>
               ))}
             </>
           )}
           {area === "promotions" && data.member.role !== "fulfillment" && (
             <>
               <SaleDesk variants={data.variants} />
-              <ul>
-                {data.promotions.map((p) => (
-                  <li key={p.code}>
-                    {p.code} · {p.percent}% · {p.active ? "Active" : "Inactive"}
-                  </li>
-                ))}
-              </ul>
-              <details>
-                <summary>Create or update a code</summary>
+              <section className="dash-record">
+                <h2>Promotion codes</h2>
+                <div className="promo-grid">
+                  {data.promotions.map((p) => (
+                    <article className="promo-code" key={p.code}>
+                      <span className="staff-status">
+                        {p.active ? "Active" : "Inactive"}
+                      </span>
+                      <h3>{p.code}</h3>
+                      <strong>{p.percent}% off</strong>
+                    </article>
+                  ))}
+                  {!data.promotions.length && <p>No promotion codes yet.</p>}
+                </div>
+              </section>
+              <section className="dash-record">
+                <h2>Create or update a code</h2>
                 <ActionForm
                   label="Save promotion"
                   action={async (f) => {
@@ -538,7 +572,7 @@ export default function Staff() {
                     </span>
                   </label>
                 </ActionForm>
-              </details>
+              </section>
             </>
           )}
           {area === "support" && data.member.role !== "catalog" && (
@@ -558,8 +592,13 @@ export default function Staff() {
                   text: h.excerpt,
                 })),
               ].map((r) => (
-                <details key={r.id}>
-                  <summary>{r.text}</summary>
+                <article key={r.id} className="dash-record support-request">
+                  <small>
+                    {r.kind === "question"
+                      ? "Product question"
+                      : "Chat handoff"}
+                  </small>
+                  <h3>{r.text}</h3>
                   <ActionForm
                     label="Send reply"
                     action={async (f) => {
@@ -576,7 +615,7 @@ export default function Staff() {
                       <textarea required name="reply" maxLength={1500} />
                     </label>
                   </ActionForm>
-                </details>
+                </article>
               ))}
             </>
           )}

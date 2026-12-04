@@ -16,7 +16,7 @@ async function customer(req: FastifyRequest) {
     throw new ShopError(401, "Sign in through Account to save your wishlist.");
   return user.shopper;
 }
-const wishProducts = `SELECT v.sku,v.product_code,v.name,v.color,v.specs,v.cents,v.image,v.available`;
+const wishProducts = `SELECT v.sku,v.product_code,v.name,v.category,v.color,v.specs,v.cents,v.image,v.available`;
 export function shoppingExtras(app: FastifyInstance) {
   app.get("/shop/wishlist", async (req) => {
     const owner = await customer(req);

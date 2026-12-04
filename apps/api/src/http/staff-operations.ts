@@ -34,7 +34,10 @@ export function operationsRoutes(app: FastifyInstance) {
       .object({ owner: z.string().max(60).default("") })
       .parse(req.query);
     const work = await pool.query(
-      "SELECT * FROM staff_work WHERE $1='' OR assignee=$1 ORDER BY since,kind,id LIMIT 100",
+      `SELECT w.*, o.summary->'items' AS items, (o.summary->>'total')::int AS total,
+              o.delivery->>'shipping' AS shipping
+         FROM staff_work w JOIN orders o ON o.id=w.order_id
+        WHERE $1='' OR w.assignee=$1 ORDER BY w.since,w.kind,w.id LIMIT 100`,
       [owner],
     );
     const people = await pool.query(

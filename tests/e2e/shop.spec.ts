@@ -38,19 +38,13 @@ test("a shopper completes a simulated purchase inside the chat panel", async ({
     .getByRole("navigation", { name: "Staff navigation" })
     .getByRole("button", { name: "Orders", exact: true })
     .click();
-  await page
-    .locator("summary")
-    .filter({ hasText: order.id.slice(0, 8) })
-    .click();
-  const fulfillment = page.locator("details[open]").filter({
-    has: page.locator("summary").filter({ hasText: order.id.slice(0, 8) }),
-  });
+  const fulfillment = page
+    .locator(".staff-order")
+    .filter({ hasText: order.id.slice(0, 8) });
   await fulfillment.getByLabel("Carrier", { exact: true }).fill("Trail Post");
   await fulfillment.getByLabel("Tracking number").fill("FIELD-TEST");
   await fulfillment.getByRole("button", { name: "Mark shipped" }).click();
-  await expect(
-    page.locator("summary").filter({ hasText: order.id.slice(0, 8) }),
-  ).toContainText("shipped");
+  await expect(fulfillment).toContainText("shipped");
   let shipmentId = "";
   await expect
     .poll(

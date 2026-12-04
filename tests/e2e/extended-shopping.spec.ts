@@ -155,10 +155,7 @@ test("a shared variant, gallery and category lead to a question and staff handof
     [question, "It closes with a tab."],
     [excerpt, "Try the 20 L pack."],
   ]) {
-    const task = staff
-      .locator("details")
-      .filter({ has: staff.locator("summary").filter({ hasText: text }) });
-    await task.locator("summary").click();
+    const task = staff.locator(".support-request").filter({ hasText: text });
     await task.getByLabel("Staff reply").fill(reply);
     await task.getByRole("button", { name: "Send reply" }).click();
     await expect(task).toHaveCount(0);
@@ -204,10 +201,9 @@ test("pickup quote shows the discount, ETA, receipt and collection timeline", as
     .getByRole("navigation", { name: "Staff navigation" })
     .getByRole("button", { name: "Orders", exact: true })
     .click();
-  const row = staff.locator("details").filter({
-    has: staff.locator("summary").filter({ hasText: order.id.slice(0, 8) }),
-  });
-  await row.locator("summary").click();
+  const row = staff
+    .locator(".staff-order")
+    .filter({ hasText: order.id.slice(0, 8) });
   await row.getByRole("button", { name: "Mark ready" }).click();
   await expect(row).toContainText("ready");
   expect(

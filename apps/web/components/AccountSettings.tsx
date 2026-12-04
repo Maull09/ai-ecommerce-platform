@@ -15,8 +15,8 @@ export type Session = {
 };
 export function ForgotPassword() {
   return (
-    <details>
-      <summary>Forgot password?</summary>
+    <section className="dash-block">
+      <h3>Reset password</h3>
       <ActionForm
         label="Send reset link"
         action={async (f) => {
@@ -29,7 +29,7 @@ export function ForgotPassword() {
           <input required type="email" name="email" />
         </label>
       </ActionForm>
-    </details>
+    </section>
   );
 }
 export function AddressEditor({
@@ -40,11 +40,11 @@ export function AddressEditor({
   reload: () => Promise<void>;
 }) {
   return (
-    <details>
-      <summary>
+    <section className="dash-block">
+      <h3>
         Edit {a.label || "address"}
         {a.is_default ? " (default)" : ""}
-      </summary>
+      </h3>
       <ActionForm
         label="Update address"
         action={async (f) => {
@@ -93,7 +93,7 @@ export function AddressEditor({
           await reload();
         }}
       />
-    </details>
+    </section>
   );
 }
 export function AccountSettings({
@@ -106,8 +106,8 @@ export function AccountSettings({
   reload: () => Promise<void>;
 }) {
   return (
-    <details>
-      <summary>Account security</summary>
+    <section className="dash-block">
+      <h3>Account security</h3>
       <p>{verified ? "Email verified" : "Email verification pending"}</p>
       {!verified && (
         <ActionForm
@@ -176,6 +176,6 @@ export function AccountSettings({
           )}
         </div>
       ))}
-    </details>
+    </section>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { SavedItem } from "./DashboardGear";
 import { ActionForm } from "./ActionForm";
 import { api, money, problem, gearLink, type Product } from "./client";
 export function SaveVariant({ product }: { product: Product }) {
@@ -37,20 +38,16 @@ export function Wishlist() {
     void load().catch((e) => setError(problem(e)));
   }, []);
   return (
-    <details>
-      <summary>Wishlist{list ? " (" + list.items.length + ")" : ""}</summary>
+    <div className="saved-list">
+      <p>
+        {list ? list.items.length + " saved variants" : "Loading wishlist…"}
+      </p>
       {error && <p role="alert">{error}</p>}
       {list && (
         <>
           {!list.items.length && <p>Save a variant from its product page.</p>}
           {list.items.map((p) => (
-            <div key={p.sku} className="order">
-              <a href={gearLink(p)}>
-                {p.name} · {p.specs.split(" · ")[0]}
-              </a>
-              <p>
-                {money(p.cents)} · {p.available} available
-              </p>
+            <SavedItem key={p.sku} product={p}>
               {(p.alert || !p.available) && (
                 <ActionForm
                   label={
@@ -72,7 +69,7 @@ export function Wishlist() {
                   await load();
                 }}
               />
-            </div>
+            </SavedItem>
           ))}
           <ActionForm
             label={list.key ? "Turn off sharing" : "Create read-only link"}
@@ -93,7 +90,7 @@ export function Wishlist() {
           )}
         </>
       )}
-    </details>
+    </div>
   );
 }
 type Kit = {
