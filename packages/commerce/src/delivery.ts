@@ -2,6 +2,21 @@ export const pickupLocations = [
   "Fieldwork Downtown",
   "Fieldwork Trailhead",
 ] as const;
+export function fulfillmentLocation(
+  items: { available: number; trailhead: number; quantity: number }[],
+  pickup?: string,
+) {
+  return pickupLocations.find(
+    (place) =>
+      (!pickup || place === pickup) &&
+      items.every(
+        (item) =>
+          (place === pickupLocations[1]
+            ? item.trailhead
+            : item.available - item.trailhead) >= item.quantity,
+      ),
+  );
+}
 export type Preferences = {
   shipping: string;
   promo?: string;
@@ -9,7 +24,11 @@ export type Preferences = {
   zone?: string;
   pickup?: string;
 };
-export function estimate(delivery: Preferences, release?: string, orderedAt = new Date()) {
+export function estimate(
+  delivery: Preferences,
+  release?: string,
+  orderedAt = new Date(),
+) {
   const start = new Date(orderedAt);
   start.setUTCHours(0, 0, 0, 0);
   if (release && new Date(release) > start)

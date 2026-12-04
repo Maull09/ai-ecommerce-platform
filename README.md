@@ -49,6 +49,14 @@ Use **Filters** to narrow gear by capacity, laptop fit, waterproof shell, and st
 - Choose a delivery zone or free pickup from either local demo counter. Estimates use calendar days. A cart containing a preorder ships or becomes ready for pickup after the latest release date. The seeded 32 L Switchback has a limited allocation and a release 30 days after first seeding. Staff can set release dates on other variants.
 - In **Staff workspace**, reply to product questions and chat handoffs, mark shipments delivered, or mark pickup orders ready and then collected. Ready orders send a pickup email. Order history and private tracking pages show recorded status changes. Earlier orders retain their original placement time and current status.
 
+## Wishlists, gifts, and store operations
+
+Choose **Shop gear bundles** below the catalog to add every component to the bag together. On a product page, save a specific variant to your account wishlist. Out-of-stock variants offer a one-time restock email through Mailpit. Open **Account → Wishlist** to manage alerts or create and revoke a read-only link.
+
+At checkout, gift wrapping adds $4 per order and accepts a message. Staff see a price-free gift slip. On migration, Trailhead receives half the existing available units rounded down and Downtown receives the rest. Staff can edit this initial demo allocation per SKU. Pickup reserves from the chosen counter and shipped orders use one location with enough stock for the complete bag. Declines and eligible refunds return the units to their original location.
+
+Use the local staff key for the bootstrap manager, then create named catalog, fulfillment, or manager logins in **Staff accounts**. Catalog staff edit products, prices, promotions, and stock. Fulfillment staff search order references, change shipment status, and assign orders and support tickets in **Work queue**. Managers can perform both roles, change individual roles, and search audit history. A role change revokes that member’s active sessions. Earlier catalog log entries show the values recorded at the time. Open **Order support** on an order to message staff and read their replies.
+
 ## Try the purchase journey
 
 1. Open **Ask the field guide** and ask “Find a waterproof pack under $100.” Then ask “Add one blue 20 L Ridgeline Rolltop to my bag.” Chat and storefront share the bag.

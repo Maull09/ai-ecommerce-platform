@@ -1,15 +1,10 @@
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { z } from "zod";
-import {
-  cookie,
-  key,
-  same,
-  token,
-  verify,
-  browserOrigin,
-} from "../../../../packages/commerce/src/local.ts";
+import { browserOrigin } from "../../../../packages/commerce/src/local.ts";
+import { staff, staffAccess } from "./staff-access.ts";
+import { operationsRoutes } from "./staff-operations.ts";
 import { pool, transaction } from "../../../../packages/db/index.ts";
 import { ShopError } from "../../../../packages/commerce/src/catalog.ts";
 import {
@@ -35,72 +30,92 @@ const variant = z.object({
     .array(z.object({ image, label: z.string().trim().min(1).max(100) }))
     .max(12)
     .optional(),
+  trailhead: z.number().int().min(0).optional(),
+  expectedTrailhead: z.number().int().min(0).optional(),
   expectedAvailable: z.number().int().optional(),
 });
-function staff(req: FastifyRequest) {
-  verify(cookie(req.headers.cookie, "fw_staff"), "staff");
-}
 export function staffRoutes(app: FastifyInstance) {
-  app.post("/shop/staff/login", async (req, reply) => {
-    browserOrigin(req.headers.origin);
-    const { password } = z
-      .object({ password: z.string().max(256) })
-      .parse(req.body);
-    if (!same(password, key("STAFF_KEY")))
-      throw new ShopError(403, "Invalid staff key.");
-    reply.header(
-      "Set-Cookie",
-      "fw_staff=" +
-        token("local-staff", "staff", 3600000) +
-        "; HttpOnly; SameSite=Strict; Path=/shop/staff; Max-Age=3600",
-    );
-    return { ok: true };
-  });
+  staffAccess(app);
+  operationsRoutes(app);
   app.get("/shop/staff/state", async (req) => {
-    staff(req);
+    const member = await staff(req);
+    const catalog = member.role !== "fulfillment";
+    const fulfill = member.role !== "catalog";
+    const { reference, status } = z
+      .object({
+        reference: z
+          .string()
+          .trim()
+          .max(36)
+          .regex(/^[a-f0-9-]*$/i)
+          .default(""),
+        status: z.string().max(20).default(""),
+      })
+      .parse(req.query);
     return {
-      promotions: (await pool.query("SELECT * FROM promotions ORDER BY code"))
-        .rows,
-      questions: (
-        await pool.query(
-          "SELECT id,sku,question FROM product_questions WHERE answer IS NULL ORDER BY created LIMIT 100",
-        )
-      ).rows,
-      handoffs: (
-        await pool.query(
-          "SELECT id,excerpt FROM handoffs WHERE reply IS NULL ORDER BY created LIMIT 100",
-        )
-      ).rows,
-      variants: (
-        await pool.query(
-          "SELECT *,release_date::text AS release_date FROM variants ORDER BY name,sku LIMIT 250",
-        )
-      ).rows,
-      orders: (
-        await pool.query(
-          "SELECT id,summary,status,carrier,tracking,delivery FROM orders ORDER BY created DESC LIMIT 100",
-        )
-      ).rows,
-      delayedMail: (
-        await pool.query(
-          "SELECT order_id,kind,attempts,retry_at FROM outbox WHERE attempts>0 AND sent IS NULL ORDER BY retry_at LIMIT 100",
-        )
-      ).rows,
-      metrics: (
-        await pool.query(
-          "SELECT event,sum(count)::int AS count FROM metrics GROUP BY event",
-        )
-      ).rows,
+      member,
+      promotions: !catalog
+        ? []
+        : (await pool.query("SELECT * FROM promotions ORDER BY code")).rows,
+      questions: !fulfill
+        ? []
+        : (
+            await pool.query(
+              "SELECT id,sku,question FROM product_questions WHERE answer IS NULL ORDER BY created LIMIT 100",
+            )
+          ).rows,
+      handoffs: !fulfill
+        ? []
+        : (
+            await pool.query(
+              "SELECT id,excerpt FROM handoffs WHERE reply IS NULL ORDER BY created LIMIT 100",
+            )
+          ).rows,
+      variants: !catalog
+        ? []
+        : (
+            await pool.query(
+              "SELECT *,release_date::text AS release_date FROM variants ORDER BY name,sku LIMIT 250",
+            )
+          ).rows,
+      orders: !fulfill
+        ? []
+        : (
+            await pool.query(
+              "SELECT id,summary,status,carrier,tracking,delivery FROM orders WHERE id::text LIKE lower($1)||'%' AND ($2='' OR status=$2) ORDER BY created DESC LIMIT 100",
+              [reference, status],
+            )
+          ).rows,
+      delayedMail: !fulfill
+        ? []
+        : (
+            await pool.query(
+              "SELECT order_id,kind,attempts,retry_at FROM outbox WHERE attempts>0 AND sent IS NULL ORDER BY retry_at LIMIT 100",
+            )
+          ).rows,
+      metrics:
+        member.role !== "manager"
+          ? []
+          : (
+              await pool.query(
+                "SELECT event,sum(count)::int AS count FROM metrics GROUP BY event",
+              )
+            ).rows,
     };
   });
   app.post("/shop/staff/variant", async (req) => {
-    staff(req);
+    const member = await staff(req, "catalog");
     browserOrigin(req.headers.origin);
     const v = variant.parse(req.body);
+    if (v.trailhead !== undefined && v.trailhead > v.available)
+      throw new ShopError(400, "Trailhead stock exceeds total inventory.");
     await transaction(async (db) => {
+      await db.query("SELECT set_config('fieldwork.actor',$1,true)", [
+        member.login,
+      ]);
       const changed = await db.query(
-        `INSERT INTO variants(sku,name,category,color,specs,image,cents,available,published,product_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$11)
-        ON CONFLICT(sku) DO UPDATE SET name=$2,category=$3,color=$4,specs=$5,image=$6,cents=$7,available=$8,published=$9 WHERE variants.available=$10`,
+        `INSERT INTO variants(sku,name,category,color,specs,image,cents,available,published,product_code,trailhead) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$11,$12)
+        ON CONFLICT(sku) DO UPDATE SET name=$2,category=$3,color=$4,specs=$5,image=$6,cents=$7,available=$8,published=$9,trailhead=coalesce($12,least(variants.trailhead,$8)) WHERE variants.available=$10 AND ($13::int IS NULL OR variants.trailhead=$13)`,
         [
           v.sku,
           v.name,
@@ -113,6 +128,8 @@ export function staffRoutes(app: FastifyInstance) {
           v.published,
           v.expectedAvailable ?? null,
           v.product_code,
+          v.trailhead ?? null,
+          v.expectedTrailhead ?? null,
         ],
       );
       if (!changed.rowCount)
@@ -128,14 +145,14 @@ export function staffRoutes(app: FastifyInstance) {
           JSON.stringify(v.gallery),
         ]);
       await db.query(
-        "INSERT INTO staff_log(actor,sku,change) VALUES('local-staff',$1,$2)",
-        [v.sku, v],
+        "INSERT INTO staff_log(actor,sku,change) VALUES($3,$1,$2)",
+        [v.sku, v, member.login],
       );
     });
     return { ok: true };
   });
   app.post("/shop/staff/image", async (req) => {
-    staff(req);
+    await staff(req, "catalog");
     browserOrigin(req.headers.origin);
     const bytes = Buffer.from(
       z.object({ jpeg: z.string().max(3200000) }).parse(req.body).jpeg,
@@ -162,7 +179,7 @@ export function staffRoutes(app: FastifyInstance) {
     }
   });
   app.post("/shop/staff/promotion", async (req) => {
-    staff(req);
+    await staff(req, "catalog");
     const { code, percent, active } = z
       .object({
         code: z
@@ -181,18 +198,18 @@ export function staffRoutes(app: FastifyInstance) {
     return { ok: true };
   });
   app.post("/shop/staff/progress", async (req) => {
-    staff(req);
+    const member = await staff(req, "fulfillment");
     const { id, status } = z
       .object({
         id: z.string().uuid(),
         status: z.enum(["ready", "collected", "delivered", "refunded"]),
       })
       .parse(req.body);
-    await progressOrder(id, status);
+    await progressOrder(id, status, member.login);
     return { ok: true };
   });
   app.post("/shop/staff/respond", async (req) => {
-    staff(req);
+    await staff(req, "fulfillment");
     const { kind, id, reply } = z
       .object({
         kind: z.enum(["question", "handoff"]),
@@ -211,7 +228,7 @@ export function staffRoutes(app: FastifyInstance) {
     return { ok: true };
   });
   app.post("/shop/staff/ship", async (req) => {
-    staff(req);
+    const member = await staff(req, "fulfillment");
     browserOrigin(req.headers.origin);
     const { id, carrier, tracking } = z
       .object({
@@ -220,7 +237,7 @@ export function staffRoutes(app: FastifyInstance) {
         tracking: z.string().trim().min(1).max(120),
       })
       .parse(req.body);
-    await ship(id, carrier, tracking);
+    await ship(id, carrier, tracking, member.login);
     return { ok: true };
   });
 }

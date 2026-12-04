@@ -1,3 +1,4 @@
+import { sendRestock } from "./restock.ts";
 import nodemailer from "nodemailer";
 import { setTimeout as wait } from "node:timers/promises";
 import { pool, transaction } from "../../../packages/db/index.ts";
@@ -117,12 +118,13 @@ async function reconcilePayments() {
 }
 console.log("Fulfillment worker started.");
 while (true) {
-  const [payments, notifications, links] = await Promise.allSettled([
+  const [payments, notifications, links, restocks] = await Promise.allSettled([
     reconcilePayments(),
     sendNext(),
     sendAccountLink(),
+    sendRestock(mail),
   ]);
-  for (const result of [payments, notifications, links])
+  for (const result of [payments, notifications, links, restocks])
     if (result.status === "rejected")
       console.error(
         "Worker retry:",
@@ -132,7 +134,8 @@ while (true) {
       );
   if (
     !(notifications.status === "fulfilled" && notifications.value) &&
-    !(links.status === "fulfilled" && links.value)
+    !(links.status === "fulfilled" && links.value) &&
+    !(restocks.status === "fulfilled" && restocks.value)
   )
     await wait(1500);
 }

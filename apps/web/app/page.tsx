@@ -18,6 +18,7 @@ import {
   type Cart,
   type Product,
 } from "../components/client";
+import { SaveVariant, GearBundles } from "../components/SavedGear";
 import { CatalogPhoto } from "../components/CatalogPhoto";
 import { ConversationTools } from "../components/ConversationTools";
 import { preorder } from "../components/client";
@@ -512,6 +513,7 @@ function Storefront({
               Load more gear
             </button>
           )}
+          <GearBundles version={bag.version} refresh={refresh} />
           {recent.length > 0 && (
             <section className="gear-section">
               <h3>Recently viewed</h3>
@@ -611,6 +613,12 @@ function Storefront({
             <small>{selected.category}</small>
             <h3>{selected.name}</h3>
             <p>{selected.specs}</p>
+            <p>
+              Downtown · {selected.available - selected.trailhead} available
+              <br />
+              Trailhead · {selected.trailhead} available
+            </p>
+            <SaveVariant key={selected.sku} product={selected} />
             {preorder(selected) && (
               <p>
                 Preorder · Expected release{" "}

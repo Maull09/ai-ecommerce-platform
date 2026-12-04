@@ -4,6 +4,7 @@ import {
   estimate,
   pickupLocations,
 } from "../../../packages/commerce/src/delivery";
+import { OrderSupport } from "./OrderSupport";
 import { Timeline } from "./Timeline";
 import { preorder } from "./client";
 import { BuyAgain } from "./CustomerPanel";
@@ -32,6 +33,7 @@ export function Bag({
     bag.delivery?.shipping ?? "standard",
   );
   const delivery = bag.delivery ?? bag.defaultDelivery;
+  const [gift, setGift] = useState(bag.delivery?.gift ?? false);
   const [zone, setZone] = useState(bag.delivery?.zone ?? "local");
   const release = bag.items
     .map((i) => i.release_date?.slice(0, 10) ?? "")
@@ -156,7 +158,7 @@ export function Bag({
             e.preventDefault();
             const data = Object.fromEntries(new FormData(e.currentTarget));
             void run(async () => {
-              await api("/shop/delivery", data);
+              await api("/shop/delivery", { ...data, gift });
               setQuote(await api("/shop/quote", {}));
               await onUpdate();
             });
@@ -224,6 +226,26 @@ export function Bag({
             </label>
           )}
           <label>
+            <span>
+              <input
+                type="checkbox"
+                checked={gift}
+                onChange={(e) => setGift(e.target.checked)}
+              />{" "}
+              Gift wrapping · $4
+            </span>
+          </label>
+          {gift && (
+            <label>
+              Gift message (optional)
+              <textarea
+                name="giftMessage"
+                maxLength={400}
+                defaultValue={bag.delivery?.giftMessage}
+              />
+            </label>
+          )}
+          <label>
             Promotion code
             <input
               name="promo"
@@ -258,6 +280,14 @@ export function Bag({
                 : "Estimated arrival"}{" "}
               · {quote.estimate.from} to {quote.estimate.to}
             </p>
+          )}
+          {!!quote.giftFee && (
+            <p>
+              Gift wrapping <b>{money(quote.giftFee)}</b>
+            </p>
+          )}
+          {quote.giftMessage && (
+            <p className="gift-message">{quote.giftMessage}</p>
           )}
           {!!quote.discount && (
             <p>
@@ -345,6 +375,7 @@ export function Bag({
                 }}
               />
               <Timeline order={o} />
+              <OrderSupport id={o.id} />
               {o.tracking && (
                 <small>
                   {o.carrier} · {o.tracking}

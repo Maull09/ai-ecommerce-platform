@@ -62,3 +62,9 @@ INSERT INTO variants(product_code,sku,name,category,color,specs,image,cents,avai
 ('timber','timber-four','Timber Tool Roll','Accessories','Canvas tan','4 pockets · Cotton canvas · Tie closure','/gear/timber.jpg',2800,16,true),
 ('timber','timber-six','Timber Tool Roll','Accessories','Canvas tan','6 pockets · Cotton canvas · Tie closure','/gear/timber.jpg',3400,12,true)
 ON CONFLICT (sku) DO NOTHING;
+
+INSERT INTO bundles VALUES ('overnight','Overnight camp kit'),('cookset','Trail cooking kit') ON CONFLICT DO NOTHING;
+INSERT INTO bundle_items VALUES
+('overnight','juniper-forest-2p',1),('overnight','beacon-charcoal-200',1),
+('cookset','alder-1l',1),('cookset','ember-cream-350',2),('cookset','larch-19',2)
+ON CONFLICT DO NOTHING;
