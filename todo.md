@@ -9,10 +9,10 @@
 | ☑ | Product attribute filters | Filter by capacity, waterproofing, laptop fit, or stock availability. | Extends the current category and price filters. |
 | ☑ | Price sorting | Sort filtered results by price, lowest or highest first. | Keep the selected order when loading more results. |
 | ☑ | Search suggestions | Show matching products and categories as the shopper types. | Selecting a suggestion opens the product or category. |
-| ☑ | Side-by-side comparison | Compare up to three variants within the same category. | Show category-specific attributes and retain the selection across product pages. |
+| ☑ | Side-by-side comparison | Compare up to three variants within the same category. | Open `/compare` for category-specific attributes and keep the selection across pages. |
 | ☑ | Size and fit guides | Help shoppers choose a size using product measurements. | For packs, show torso length ranges and how to measure. |
 | ☑ | Recently viewed products | Revisit products opened during a shopping session. | Show each product once, most recent first. |
-| ☑ | Ratings and reviews | Let verified buyers rate gear and describe their experience. | Show the rating average and review count on the product page. |
+| ☑ | Ratings and reviews | Let verified buyers rate gear and describe their experience. | Show the average and rating count on cards and the product page. |
 | ☑ | Shared shopping bag | Add items, change quantities, and remove items. | The storefront and chat share the current shopper’s bag. |
 | ☑ | Guest checkout | Enter a delivery address and choose standard or express shipping. | The USD total includes shipping and demo tax. |
 | ☑ | Payment simulator | Try an approved, declined, or delayed payment. | A shopper can reopen a pending payment. |
@@ -58,6 +58,8 @@
 | ☑ | Gear bundles | Add a complete kit, such as a tent and lantern, to the bag in one step. | Show each included variant and check stock for the whole kit. |
 | ☑ | Multi-location inventory | Show availability by location and allocate an order to a location with enough stock. | Two shoppers competing for the last unit should receive consistent availability. |
 | ☑ | Full product photos in catalog cards | Show the entire product in the grid on mobile and desktop. | Gallery zoom stays available on product details. |
+| ☑ | Homepage collections | Browse active offers, bestsellers, gear bundles, then individual items. | Rank bestsellers by paid units across variants and subtract refunds. |
+| ☑ | Dedicated shopping bag | Review quantities, delivery, and payment on `/bag`. | Buy now takes the selected variant into the same bag. |
 | ☑ | Dedicated product pages | Open a shareable page for each model and variant. | Includes gallery, pickup stock, wishlist, specifications, reviews, and questions. |
 | ☑ | Scheduled sale prices | Staff schedule percentage discounts per SKU and can cancel them. | Catalog, kits, bag, and checkout use the active price. |
 | ☑ | Flash sales | Run a percentage discount during a fixed window. | Product pages show time remaining. Checkout rechecks expired prices. |

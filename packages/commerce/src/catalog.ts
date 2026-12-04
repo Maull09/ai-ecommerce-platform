@@ -33,7 +33,7 @@ export async function search(input: z.input<typeof filters>, after?: string) {
     "price-desc": "(-cents),name,sku",
   }[f.sort];
   const result = await pool.query(
-    `SELECT *,release_date::text AS release_date FROM shop_variants WHERE published
+    `SELECT *,release_date::text AS release_date FROM catalog_variants WHERE published
     AND ($1='' OR to_tsvector('simple',name || ' ' || category || ' ' || color || ' ' || specs) @@ plainto_tsquery('simple',$1))
     AND ($2='' OR category=$2) AND ($3::int IS NULL OR cents<=$3)
     AND ($9='all' OR ($9='sale' AND sale_kind IS NOT NULL) OR sale_kind=$9)
@@ -62,4 +62,20 @@ export async function metric(event: string) {
     "INSERT INTO metrics(event) VALUES($1) ON CONFLICT(day,event) DO UPDATE SET count=metrics.count+1",
     [event],
   );
+}
+
+export async function featuredGear() {
+  const [deals, popular] = await Promise.all([
+    pool.query(`SELECT * FROM (
+      SELECT DISTINCT ON (product_code) * FROM catalog_variants
+      WHERE published AND available>0 AND sale_kind IS NOT NULL
+      ORDER BY product_code,(sale_kind='flash') DESC,sale_percent DESC,cents,sku
+    ) picks ORDER BY (sale_kind='flash') DESC,sale_percent DESC,name,sku LIMIT 4`),
+    pool.query(`SELECT * FROM (
+      SELECT DISTINCT ON (product_code) * FROM catalog_variants
+      WHERE published AND sold_count>0
+      ORDER BY product_code,(available>0) DESC,cents,sku
+    ) picks ORDER BY sold_count DESC,name,sku LIMIT 4`),
+  ]);
+  return { deals: deals.rows, popular: popular.rows };
 }

@@ -36,7 +36,7 @@ test("a multiword category link opens gear with its local product photos", async
     page.getByRole("heading", { name: "Sleep systems", exact: true }),
   ).toBeVisible();
   const card = page
-    .locator("article")
+    .locator("#catalog article")
     .filter({ hasText: "Bracken Sleeping Bag" });
   await expect(card).toBeVisible();
   await expect
@@ -125,7 +125,7 @@ test("a shared variant, gallery and category lead to a question and staff handof
   await page.getByLabel("Category", { exact: true }).selectOption("All gear");
   await page.getByLabel("Search gear").fill("cantenn");
   await page.getByRole("button", { name: /Did you mean canteen/ }).click();
-  await expect(page.locator("article").first()).toContainText("Canteen");
+  await expect(page.locator("#catalog article").first()).toContainText("Canteen");
   await page.getByRole("button", { name: "Ask the field guide" }).click();
   await page.getByText("Contact store staff").click();
   await page.getByLabel("Preview and edit").fill(excerpt);
@@ -161,8 +161,8 @@ test("pickup quote shows the discount, ETA, receipt and collection timeline", as
   const email = "pickup-" + crypto.randomUUID() + "@example.test";
   await page.goto("/");
   await page.getByRole("button", { name: "Add Traverse Sling to bag" }).click();
-  await page.getByRole("button", { name: /^Bag / }).click();
-  const panel = page.getByRole("dialog");
+  await page.getByRole("link", { name: /^Bag / }).click();
+  const panel = page.getByRole("main");
   await panel.getByLabel("Email", { exact: true }).fill(email);
   await panel
     .getByRole("combobox", { name: "Shipping", exact: true })
@@ -194,7 +194,7 @@ test("pickup quote shows the discount, ETA, receipt and collection timeline", as
   await row.getByRole("button", { name: "Mark collected" }).click();
   await expect(row).toContainText("collected");
   await page.reload();
-  await page.getByRole("button", { name: /^Bag / }).click();
+  await page.getByRole("link", { name: /^Bag / }).click();
   await panel.getByText("Order timeline").click();
   await expect(
     panel.getByText("Collected ·", { exact: false }).last(),

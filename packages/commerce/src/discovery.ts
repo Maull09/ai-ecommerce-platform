@@ -64,7 +64,7 @@ export async function semanticSearch(input: z.input<typeof filters>) {
   const ranked = (
     await pool.query(
       `SELECT v.*,v.release_date::text AS release_date,(SELECT sum(a::double precision*b::double precision) FROM unnest(e.embedding,$1::real[]) AS component(a,b)) AS relevance
- FROM shop_variants v JOIN catalog_vectors e USING(sku) WHERE v.published AND v.available>0 AND e.model=$2 AND e.document=${documentSQL}
+ FROM catalog_variants v JOIN catalog_vectors e USING(sku) WHERE v.published AND v.available>0 AND e.model=$2 AND e.document=${documentSQL}
  AND ($3='' OR v.category=$3) AND ($4::int IS NULL OR v.cents<=$4) AND ($5::numeric IS NULL OR capacity_l=$5) AND ($6::numeric IS NULL OR laptop_inches>=$6)
  AND ($7::boolean IS NULL OR waterproof=$7) AND ($8='all' OR ($8='sale' AND sale_kind IS NOT NULL) OR sale_kind=$8) ORDER BY relevance DESC,v.sku LIMIT 24`,
       [

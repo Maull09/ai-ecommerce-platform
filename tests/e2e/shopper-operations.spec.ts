@@ -56,7 +56,7 @@ test("full catalog photos, a shared wishlist, a bundle and a gift quote", async 
     .getByRole("button", { name: "Add Trail cooking kit to bag" })
     .click();
   await expect(page.getByText("Kit added to your bag.")).toBeVisible();
-  await page.getByRole("button", { name: /^Bag / }).click();
+  await page.getByRole("link", { name: /^Bag / }).click();
   await page.getByLabel("Email", { exact: true }).fill("gift@example.test");
   await page.getByLabel("Delivery address").fill("12 Demo Valley Road");
   await page.getByLabel(/Gift wrapping/).check();

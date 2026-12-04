@@ -2,6 +2,10 @@ export type Product = {
   product_code: string;
   sku: string;
   name: string;
+  description?: string | null;
+  sold_count?: number;
+  rating_average?: number | null;
+  review_count?: number;
   color: string;
   category: string;
   specs: string;

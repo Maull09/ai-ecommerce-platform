@@ -21,7 +21,7 @@ test("a shopper completes a simulated purchase inside the chat panel", async ({
   await page.getByRole("button", { name: "Approve payment" }).click();
   await expect(page.locator(".order")).toContainText("paid");
   await page.reload();
-  await page.getByRole("button", { name: /^Bag / }).click();
+  await page.getByRole("link", { name: /^Bag / }).click();
   await expect(page.locator(".order")).toContainText("paid");
   const [order] = await (await page.request.get("/shop/orders")).json();
   await page.goto("/staff");
@@ -71,7 +71,7 @@ test("mobile category and dedicated product navigation", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByLabel("Category", { exact: true }).selectOption("Hydration");
-  await expect(page.locator("article")).toHaveCount(1);
+  await expect(page.locator("#catalog article")).toHaveCount(1);
   await page.getByRole("link", { name: "Mesa Canteen", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Mesa Canteen", exact: true }),

@@ -74,3 +74,29 @@ INSERT INTO sale_offers(id,sku,kind,percent,starts_at,ends_at) VALUES
 ('85a42f54-265b-4075-97a1-419325d0c000','rill-500','discount',10,now(),NULL),
 ('85a42f54-265b-4075-97a1-419325d0c001','kestrel-10l','flash',20,now(),now()+interval '48 hours')
 ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO product_descriptions(product_code,description) VALUES
+('ridgeline','A rolltop pack with a waterproof shell and a dedicated sleeve for a laptop.'),
+('mesa','A double-wall stainless steel bottle for water breaks on the trail.'),
+('traverse','A ripstop sling for keeping small essentials close on the move.'),
+('switchback','A daypack for shorter outings, with a choice of capacities to suit your load.'),
+('juniper','A three-season dome tent with an included rainfly for overnight trips.'),
+('ember','An enamel-coated steel mug for coffee at camp.'),
+('beacon','A rechargeable camp lantern for lighting a table or tent.'),
+('talus','Telescoping walking poles with cork grips for the trail.'),
+('alder','A lidded cooking pot with wire handles that fold away for packing.'),
+('bracken','A down-filled sleeping bag with a close-fitting mummy cut.'),
+('fern','An accordion-fold foam mat that unfolds into a sleeping surface.'),
+('drift','A camp pillow with a curved profile to support the neck.'),
+('kestrel','A roll-top dry bag with taped seams to protect gear in wet conditions.'),
+('aspen','A woven camp seat that folds onto a compact tripod frame.'),
+('flint','A hands-free trail light with an adjustable beam angle and headband.'),
+('birch','A camp kettle with a swing handle and a short spout for pouring.'),
+('grove','A ribbed merino beanie with a fold-up cuff.'),
+('delta','A quick-drying microfiber towel for washing up at camp.'),
+('northline','A clear baseplate compass with a rotating bezel for map reading.'),
+('sierra','A ripstop hammock with gathered ends for resting at camp.'),
+('rill','A silicone camp bowl that folds flat to fit alongside your cookware.'),
+('larch','A long-handled titanium spork made from a single piece of metal.'),
+('timber','A canvas tool roll with separate pockets and a tie closure.')
+ON CONFLICT DO NOTHING;

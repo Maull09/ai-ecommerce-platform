@@ -19,6 +19,7 @@ import {
   timelineSQL,
 } from "../../../packages/commerce/src/orders.ts";
 import {
+  featuredGear,
   filters,
   search,
   metric,
@@ -66,6 +67,7 @@ app.post("/shop/session", async (req, reply) => {
   );
   return { ok: true };
 });
+app.get("/shop/featured", featuredGear);
 app.get("/shop/products", async (r) => {
   const { after } = z
     .object({ after: z.string().max(80).optional() })
@@ -89,7 +91,7 @@ app.get("/shop/product/:code", async (r) => {
   const { code } = z.object({ code: z.string().max(80) }).parse(r.params);
   return (
     await pool.query(
-      "SELECT v.*,v.release_date::text AS release_date,f.torso_min_cm,f.torso_max_cm FROM shop_variants v LEFT JOIN fit_guides f USING(sku) WHERE published AND product_code=$1 ORDER BY cents,sku",
+      "SELECT v.*,v.release_date::text AS release_date,f.torso_min_cm,f.torso_max_cm FROM catalog_variants v LEFT JOIN fit_guides f USING(sku) WHERE published AND product_code=$1 ORDER BY cents,sku",
       [code],
     )
   ).rows;
