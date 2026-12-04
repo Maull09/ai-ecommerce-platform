@@ -7,6 +7,10 @@ export type Product = {
   specs: string;
   image: string;
   cents: number;
+  regular_cents?: number;
+  sale_kind?: "flash" | "discount" | null;
+  sale_percent?: number;
+  sale_end?: string | null;
   available: number;
   trailhead: number;
   published: boolean;
@@ -45,6 +49,7 @@ export type Summary = {
   shipping?: string;
   promo?: string;
   subtotal: number;
+  saleSavings?: number;
   giftFee?: number;
   giftMessage?: string;
   location?: string;
@@ -93,3 +98,12 @@ export async function api<T = any>(path: string, body?: unknown): Promise<T> {
 }
 export const problem = (e: unknown) =>
   e instanceof Error ? e.message : "Please try again.";
+
+export function gearLink(p: Pick<Product, "product_code" | "sku">) {
+  return (
+    "/products/" +
+    encodeURIComponent(p.product_code) +
+    "?" +
+    new URLSearchParams({ variant: p.sku })
+  );
+}

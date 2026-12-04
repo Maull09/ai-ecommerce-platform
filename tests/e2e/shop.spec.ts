@@ -31,11 +31,9 @@ test("a shopper completes a simulated purchase inside the chat panel", async ({
     .locator("summary")
     .filter({ hasText: order.id.slice(0, 8) })
     .click();
-  const fulfillment = page
-    .locator("details[open]")
-    .filter({
-      has: page.locator("summary").filter({ hasText: order.id.slice(0, 8) }),
-    });
+  const fulfillment = page.locator("details[open]").filter({
+    has: page.locator("summary").filter({ hasText: order.id.slice(0, 8) }),
+  });
   await fulfillment.getByLabel("Carrier", { exact: true }).fill("Trail Post");
   await fulfillment.getByLabel("Tracking number").fill("FIELD-TEST");
   await fulfillment.getByRole("button", { name: "Mark shipped" }).click();
@@ -69,16 +67,16 @@ test("a shopper completes a simulated purchase inside the chat panel", async ({
   await page.goto(trackingLink);
   await expect(page.getByText("Trail Post · FIELD-TEST")).toBeVisible();
 });
-test("mobile catalog filters and keyboard dialog dismissal", async ({
-  page,
-}) => {
+test("mobile category and dedicated product navigation", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Hydration", exact: true }).click();
+  await page.getByLabel("Category", { exact: true }).selectOption("Hydration");
   await expect(page.locator("article")).toHaveCount(1);
-  await page.getByRole("button", { name: "Mesa Canteen", exact: true }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Mesa Canteen", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Mesa Canteen", exact: true }),
+  ).toBeVisible();
+  await page.goBack();
   await expect(page.getByRole("dialog")).not.toBeVisible();
   expect(
     await page.evaluate(

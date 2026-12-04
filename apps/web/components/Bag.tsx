@@ -289,6 +289,12 @@ export function Bag({
           {quote.giftMessage && (
             <p className="gift-message">{quote.giftMessage}</p>
           )}
+          {!!quote.saleSavings && (
+            <p>
+              Sale savings included in item prices{" "}
+              <b>{money(quote.saleSavings)}</b>
+            </p>
+          )}
           {!!quote.discount && (
             <p>
               {quote.promo} savings <b>−{money(quote.discount)}</b>

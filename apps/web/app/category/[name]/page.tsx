@@ -1,4 +1,4 @@
-import Store from "../../page";
+import Store from "../../../components/Storefront";
 import { notFound } from "next/navigation";
 export default async function CategoryPage({
   params,
@@ -11,7 +11,11 @@ export default async function CategoryPage({
   });
   if (!res.ok) throw new Error("Catalog unavailable.");
   const categories: string[] = await res.json();
-  if (!categories.some(category => category === name || encodeURIComponent(category) === name))
+  if (
+    !categories.some(
+      (category) => category === name || encodeURIComponent(category) === name,
+    )
+  )
     notFound();
   return <Store />;
 }

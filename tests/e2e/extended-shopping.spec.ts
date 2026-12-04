@@ -28,13 +28,21 @@ async function mail(
   return (await (await request.get(inbox + "/message/" + id)).json())
     .Text as string;
 }
-test("a multiword category link opens gear with its local product photos", async ({ page }) => {
+test("a multiword category link opens gear with its local product photos", async ({
+  page,
+}) => {
   await page.goto("/category/Sleep%20systems");
-  await expect(page.getByRole("heading", { name: "Sleep systems", exact: true })).toBeVisible();
-  const card = page.locator("article").filter({ hasText: "Bracken Sleeping Bag" });
+  await expect(
+    page.getByRole("heading", { name: "Sleep systems", exact: true }),
+  ).toBeVisible();
+  const card = page
+    .locator("article")
+    .filter({ hasText: "Bracken Sleeping Bag" });
   await expect(card).toBeVisible();
   await expect
-    .poll(() => card.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .poll(() =>
+      card.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth),
+    )
     .toBeGreaterThan(0);
 });
 
@@ -97,23 +105,24 @@ test("a shared variant, gallery and category lead to a question and staff handof
     excerpt = "Please help choose a pack. " + crypto.randomUUID();
   await page.goto("/?product=ridgeline&variant=summit-large");
   const panel = page.getByRole("dialog");
+  await expect(page).toHaveURL(/\/products\/ridgeline\?variant=summit-large$/);
   await expect(
-    panel.getByRole("combobox", { name: "Variant", exact: true }),
-  ).toHaveValue("summit-large");
-  await panel
+    page.locator(".variant-picks [aria-current=true]"),
+  ).toContainText("28 L");
+  await page
     .getByRole("button", { name: "Padded laptop sleeve", exact: true })
     .click();
-  await expect(panel.getByAltText("Padded laptop sleeve")).toBeVisible();
-  await panel.getByRole("button", { name: "Zoom photo" }).click();
-  await panel.getByText("Product questions and answers").click();
-  await panel.getByLabel("Question about this variant").fill(question);
-  await panel.getByRole("button", { name: "Ask a question" }).click();
-  await expect(panel.getByText(question)).toBeVisible();
+  await expect(page.getByAltText("Padded laptop sleeve")).toBeVisible();
+  await page.getByRole("button", { name: "Zoom photo" }).click();
+  await page.getByText("Product questions and answers").click();
+  await page.getByLabel("Question about this variant").fill(question);
+  await page.getByRole("button", { name: "Ask a question" }).click();
+  await expect(page.getByText(question)).toBeVisible();
   await page.goto("/category/Packs");
   await expect(
     page.getByRole("heading", { name: "Packs", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "All gear", exact: true }).click();
+  await page.getByLabel("Category", { exact: true }).selectOption("All gear");
   await page.getByLabel("Search gear").fill("cantenn");
   await page.getByRole("button", { name: /Did you mean canteen/ }).click();
   await expect(page.locator("article").first()).toContainText("Canteen");
@@ -143,8 +152,8 @@ test("a shared variant, gallery and category lead to a question and staff handof
   await page.getByText("Contact store staff").click();
   await expect(panel.getByText("Try the 20 L pack.")).toBeVisible();
   await page.goto("/?product=ridgeline&variant=summit-large");
-  await panel.getByText("Product questions and answers").click();
-  await expect(panel.getByText("It closes with a tab.").first()).toBeVisible();
+  await page.getByText("Product questions and answers").click();
+  await expect(page.getByText("It closes with a tab.").first()).toBeVisible();
 });
 test("pickup quote shows the discount, ETA, receipt and collection timeline", async ({
   page,

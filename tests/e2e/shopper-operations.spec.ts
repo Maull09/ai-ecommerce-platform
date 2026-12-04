@@ -48,7 +48,10 @@ test("full catalog photos, a shared wishlist, a bundle and a gift quote", async 
     await viewer.close();
   }
   await page.keyboard.press("Escape");
-  await page.getByText("Shop gear bundles", { exact: true }).click();
+  await page.goto("/#bundles");
+  await expect(
+    page.getByRole("heading", { name: /Shop gear bundles/ }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Add Trail cooking kit to bag" })
     .click();

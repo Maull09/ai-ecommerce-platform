@@ -1,3 +1,4 @@
+import { saleRoutes } from "./sales.ts";
 import type { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
@@ -36,6 +37,7 @@ const variant = z.object({
 });
 export function staffRoutes(app: FastifyInstance) {
   staffAccess(app);
+  saleRoutes(app);
   operationsRoutes(app);
   app.get("/shop/staff/state", async (req) => {
     const member = await staff(req);

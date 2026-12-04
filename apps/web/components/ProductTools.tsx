@@ -23,10 +23,42 @@ export function Comparison({
     ["In stock", (p) => String(p.available)],
     ["Specifications", (p) => p.specs || "Unknown"],
   ];
+  const category = items[0]?.category;
+  const meaningful = fields.filter(([label]) => {
+    if (label === "Laptop fit" || label === "Waterproof shell")
+      return category === "Packs";
+    if (label === "Capacity") return items.some((p) => p.capacity_l != null);
+    return true;
+  });
+  const attributes: Record<string, [string, RegExp][]> = {
+    Shelter: [
+      ["Sleeps", /\b\d+-person/i],
+      ["Weight", /\b[\d.]+ kg/i],
+      ["Width", /\b\d+ cm width/i],
+    ],
+    Lighting: [
+      ["Brightness", /\b\d+ lumens/i],
+      ["Runtime", /\b\d+ hours on high/i],
+    ],
+    "Sleep systems": [
+      ["Length", /^[\d.]+ cm\b/i],
+      ["Comfort rating", /[\d.-]+ °C comfort/i],
+    ],
+    Apparel: [["Head circumference", /^[^·]+cm/i]],
+    "Camp furniture": [["Seat height", /^[^·]+seat height/i]],
+    "Trail tools": [["Length", /^[^·]+cm/i]],
+  };
+  for (const [label, pattern] of attributes[category] ?? []) {
+    if (items.some((p) => pattern.test(p.specs)))
+      meaningful.splice(2, 0, [
+        label,
+        (p) => p.specs.match(pattern)?.[0] ?? "Unknown",
+      ]);
+  }
   return (
     <div className="table-scroll">
       <table className="gear-table">
-        <caption>Selected variants</caption>
+        <caption>{category} · Selected variants</caption>
         <thead>
           <tr>
             <th scope="col">Feature</th>
@@ -45,7 +77,7 @@ export function Comparison({
           </tr>
         </thead>
         <tbody>
-          {fields.map(([label, value]) => (
+          {meaningful.map(([label, value]) => (
             <tr key={label}>
               <th scope="row">{label}</th>
               {items.map((p) => (
@@ -63,7 +95,9 @@ export function FitGuide({ items }: { items: Product[] }) {
   const torso = items.some((v) => v.torso_min_cm != null);
   return (
     <details className="gear-section">
-      <summary>Size and fit guide</summary>
+      <summary>
+        {torso ? "Size and fit guide" : "Variant specifications"}
+      </summary>
       {torso && (
         <p>
           Measure from the bony bump at the base of your neck down your spine to
@@ -82,6 +116,8 @@ export function FitGuide({ items }: { items: Product[] }) {
               ? "Torso " + v.torso_min_cm + "–" + v.torso_max_cm + " cm. "
               : ""}
             {v.specs.split(" · ").slice(1).join(" · ")}
+            <br />
+            <small>Item code {v.sku}</small>
           </li>
         ))}
       </ul>
@@ -116,20 +152,38 @@ export function ProductReviews({ code }: { code: string }) {
     };
   }, [path]);
   return (
-    <section className="gear-section">
-      <h3>Ratings and reviews</h3>
+    <details className="gear-section review-disclosure">
+      <summary>
+        Ratings and reviews{" "}
+        {data && data.count > 0 && (
+          <small>
+            {Number(data.average).toFixed(1)} / 5 ({data.count})
+          </small>
+        )}
+      </summary>
       {error && <p role="alert">{error}</p>}
       {data ? (
         <>
-          <p>
-            {data.count
-              ? data.average +
-                " / 5 · " +
-                data.count +
-                " verified " +
-                (data.count === 1 ? "review" : "reviews")
-              : "No reviews yet."}
-          </p>
+          {data.count ? (
+            <div className="rating-summary">
+              <strong>
+                {Number(data.average).toFixed(1)}
+                <small> / 5</small>
+              </strong>
+              <div>
+                <span className="rating-stars" aria-hidden="true">
+                  {"★".repeat(Math.round(Number(data.average)))}
+                  {"☆".repeat(5 - Math.round(Number(data.average)))}
+                </span>
+                <small>
+                  {data.count} verified{" "}
+                  {data.count === 1 ? "review" : "reviews"}
+                </small>
+              </div>
+            </div>
+          ) : (
+            <p>No reviews yet.</p>
+          )}
           <div className="catalog-controls">
             <label>
               Review order
@@ -152,7 +206,13 @@ export function ProductReviews({ code }: { code: string }) {
           {stars && !data.entries.length && <p>No reviews at this rating.</p>}
           {data.entries.map((r, i) => (
             <blockquote key={i}>
-              <strong>{r.rating} / 5</strong>
+              <span
+                className="rating-stars"
+                aria-label={r.rating + " out of 5 stars"}
+              >
+                {"★".repeat(r.rating)}
+                {"☆".repeat(5 - r.rating)}
+              </span>
               <p>{r.body}</p>
             </blockquote>
           ))}
@@ -208,6 +268,6 @@ export function ProductReviews({ code }: { code: string }) {
       ) : (
         !error && <p>Loading reviews…</p>
       )}
-    </section>
+    </details>
   );
 }

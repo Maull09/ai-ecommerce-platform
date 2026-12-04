@@ -1,12 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ActionForm } from "./ActionForm";
-import { api, money, problem, type Product } from "./client";
-export function gearLink(p: Pick<Product, "product_code" | "sku">) {
-  return (
-    "/?" + new URLSearchParams({ product: p.product_code, variant: p.sku })
-  );
-}
+import { api, money, problem, gearLink, type Product } from "./client";
 export function SaveVariant({ product }: { product: Product }) {
   return (
     <ActionForm
@@ -105,56 +100,101 @@ type Kit = {
   code: string;
   name: string;
   cents: number;
+  regular_cents: number;
   available: boolean;
-  items: { name: string; sku: string; quantity: number; specs: string }[];
+  items: {
+    name: string;
+    sku: string;
+    product_code: string;
+    image: string;
+    quantity: number;
+    specs: string;
+  }[];
 };
 export function GearBundles({
   version,
   refresh,
+  revision,
 }: {
   version: number;
   refresh: () => Promise<void>;
+  revision: number;
 }) {
   const [kits, setKits] = useState<Kit[]>([]),
     [error, setError] = useState("");
   useEffect(() => {
-    void api<Kit[]>("/shop/bundles")
-      .then(setKits)
-      .catch((e) => setError(problem(e)));
-  }, [version]);
+    let live = true;
+    api<Kit[]>("/shop/bundles")
+      .then((rows) => {
+        if (live) setKits(rows);
+      })
+      .catch((e) => {
+        if (live) setError(problem(e));
+      });
+    return () => {
+      live = false;
+    };
+  }, [version, revision]);
   return (
-    <details className="gear-kits">
-      <summary>Shop gear bundles</summary>
+    <section id="bundles" className="kit-collection">
+      <h2>
+        Shop gear bundles<span>.</span>
+      </h2>
       {error && <p role="alert">{error}</p>}
-      {kits.map((k) => (
-        <section key={k.code}>
-          <h3>
-            {k.name} · {money(k.cents)}
-          </h3>
-          <ul>
-            {k.items.map((i) => (
-              <li key={i.sku}>
-                {i.quantity} × {i.name} · {i.specs.split(" · ")[0]}
-              </li>
-            ))}
-          </ul>
-          {k.available ? (
-            <ActionForm
-              label={"Add " + k.name + " to bag"}
-              action={async () => {
-                try {
-                  await api("/shop/bundles/" + k.code + "/add", { version });
-                } finally {
-                  await refresh();
-                }
-                return "Kit added to your bag.";
-              }}
-            />
-          ) : (
-            <p>Kit currently unavailable.</p>
-          )}
-        </section>
-      ))}
-    </details>
+      <div className="kit-grid">
+        {kits.map((k) => (
+          <section className="kit-card" key={k.code}>
+            <div className="kit-photos">
+              {k.items.map((i) => (
+                <a key={i.sku} href={gearLink(i)}>
+                  <img loading="lazy" src={i.image} alt={i.name} />
+                </a>
+              ))}
+            </div>
+            <div className="kit-body">
+              <div className="kit-title">
+                <h3>{k.name}</h3>
+                <strong>{money(k.cents)}</strong>
+              </div>
+              {k.regular_cents > k.cents && (
+                <small>Sale savings {money(k.regular_cents - k.cents)}</small>
+              )}
+              <details className="kit-contents">
+                <summary>
+                  Inside the kit (
+                  {k.items.reduce((total, item) => total + item.quantity, 0)})
+                </summary>
+                <ul>
+                  {k.items.map((i) => (
+                    <li key={i.sku}>
+                      <span>{i.quantity} ×</span>
+                      <a href={gearLink(i)}>{i.name}</a>
+                      <small>{i.specs.split(" · ")[0]}</small>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+              {k.available ? (
+                <ActionForm
+                  label={"Add " + k.name + " to bag"}
+                  action={async () => {
+                    try {
+                      await api("/shop/bundles/" + k.code + "/add", {
+                        version,
+                      });
+                    } finally {
+                      await refresh();
+                    }
+                    return "Kit added to your bag.";
+                  }}
+                />
+              ) : (
+                <p>Kit currently unavailable.</p>
+              )}
+            </div>
+          </section>
+        ))}
+      </div>
+    </section>
   );
 }

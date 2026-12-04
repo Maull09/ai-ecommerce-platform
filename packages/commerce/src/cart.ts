@@ -50,6 +50,7 @@ export type Line = {
   image: string;
   cents: number;
   quantity: number;
+  regular_cents?: number;
   available: number;
   published: boolean;
   trailhead: number;
@@ -60,9 +61,13 @@ export async function lines(
   cart: Record<string, number>,
   lock = false,
 ): Promise<Line[]> {
+  if (lock)
+    await db.query(
+      "SELECT sku FROM variants WHERE sku=ANY($1) ORDER BY sku FOR UPDATE",
+      [Object.keys(cart)],
+    );
   const { rows } = await db.query(
-    "SELECT *,release_date::text AS release_date FROM variants WHERE sku=ANY($1) ORDER BY sku" +
-      (lock ? " FOR UPDATE" : ""),
+    "SELECT *,release_date::text AS release_date FROM shop_variants WHERE sku=ANY($1) ORDER BY sku",
     [Object.keys(cart)],
   );
   return rows.map((row) => ({ ...row, quantity: cart[row.sku] }));
@@ -86,6 +91,10 @@ export function totals(
   return {
     items: items.map(({ available, published, ...line }) => line),
     subtotal,
+    saleSavings: items.reduce(
+      (sum, p) => sum + ((p.regular_cents ?? p.cents) - p.cents) * p.quantity,
+      0,
+    ),
     freight,
     tax,
     discount,
