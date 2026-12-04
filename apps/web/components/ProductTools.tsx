@@ -64,11 +64,22 @@ export function Comparison({
             <th scope="col">Feature</th>
             {items.map((p) => (
               <th scope="col" key={p.sku}>
+                <img
+                  className="compare-photo"
+                  src={p.image}
+                  alt={p.name + " in " + p.color}
+                />
                 {p.name}
                 <small>{p.specs.split(" · ")[0]}</small>
                 <button
                   onClick={() => remove(p)}
-                  aria-label={"Remove " + p.sku + " from comparison"}
+                  aria-label={[
+                    "Remove",
+                    p.name,
+                    p.color,
+                    p.specs.split(" · ")[0],
+                    "from comparison",
+                  ].join(" ")}
                 >
                   Remove
                 </button>
@@ -114,8 +125,6 @@ export function FitGuide({ items }: { items: Product[] }) {
               ? "Torso " + v.torso_min_cm + "–" + v.torso_max_cm + " cm. "
               : ""}
             {v.specs.split(" · ").slice(1).join(" · ")}
-            <br />
-            <small>Item code {v.sku}</small>
           </li>
         ))}
       </ul>

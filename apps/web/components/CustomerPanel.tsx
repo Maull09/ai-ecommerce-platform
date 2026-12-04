@@ -36,6 +36,14 @@ export function BuyAgain({
         added: { sku: string; quantity: number; cents: number }[];
         unavailable: string[];
       }>("/shop/orders/" + order.id + "/buy-again", { version: bag.version });
+      function itemName(sku: string) {
+        const line = order.summary.items.find((item) => item.sku === sku);
+        return line
+          ? [line.name, line.color, line.specs?.split(" · ")[0]]
+              .filter(Boolean)
+              .join(" · ")
+          : "Item";
+      }
       setMessage(
         [
           ...result.added.map(
@@ -43,13 +51,14 @@ export function BuyAgain({
               "Added " +
               v.quantity +
               " × " +
-              v.sku +
+              itemName(v.sku) +
               " at " +
               money(v.cents) +
               " each.",
           ),
           ...result.unavailable.map(
-            (v) => "Unavailable in the requested quantity: " + v + ".",
+            (v) =>
+              "Unavailable in the requested quantity: " + itemName(v) + ".",
           ),
         ].join(" "),
       );

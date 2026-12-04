@@ -79,7 +79,10 @@ test("full catalog photos, a shared wishlist, a bundle and a gift quote", async 
   await page.getByRole("button", { name: "Approve payment" }).click();
   await expect(page.locator(".order").first()).toContainText("paid");
   const [order] = await (await page.request.get("/shop/orders")).json();
-  await page.getByText("Order support", { exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Order support" }),
+  ).toBeVisible();
+  await expect(page.locator(".order-products li").first()).toContainText("Qty");
   await page
     .getByLabel("Message about this order")
     .fill("Can you confirm that a gift slip is included?");

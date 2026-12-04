@@ -379,10 +379,28 @@ export function Bag({
           <h3 className="recent-orders-heading">Recent orders</h3>
           {orders.map((o) => (
             <div className="order" key={o.id}>
-              <strong>{o.summary.items.map((i) => i.name).join(", ")}</strong>
-              <small>
-                {o.id.slice(0, 8)} · {money(o.summary.total)} · {o.status}
-              </small>
+              <div className="order-heading">
+                <strong>Order #{o.id.slice(0, 8)}</strong>
+                <span>
+                  {o.status} · {money(o.summary.total)}
+                </span>
+              </div>
+              <ul className="order-products">
+                {o.summary.items.map((i) => (
+                  <li key={i.sku}>
+                    <div>
+                      <strong>{i.name}</strong>
+                      <small>
+                        {[i.color, i.specs?.split(" · ")[0]]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </div>
+                    <span>Qty {i.quantity}</span>
+                    <b>{money(i.quantity * i.cents)}</b>
+                  </li>
+                ))}
+              </ul>
               <BuyAgain
                 order={o}
                 bag={bag}
@@ -391,8 +409,10 @@ export function Bag({
                   await onUpdate();
                 }}
               />
-              <Timeline order={o} />
-              <OrderSupport id={o.id} />
+              <div className="order-services">
+                <Timeline order={o} card />
+                <OrderSupport id={o.id} card />
+              </div>
               {o.tracking && (
                 <small>
                   {o.carrier} · {o.tracking}

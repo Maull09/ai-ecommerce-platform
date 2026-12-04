@@ -9,15 +9,23 @@ test("compare persists across product pages and excludes unrelated categories", 
   await page
     .getByRole("button", { name: "Compare variant", exact: true })
     .click();
-  await page.goto("/products/juniper?variant=juniper-forest-2p");
+  await expect(page).toHaveURL(/\/compare$/);
   await expect(
-    page.getByRole("button", { name: "Compare variant", exact: true }),
-  ).toBeDisabled();
+    page.getByRole("table").getByRole("img", { name: /Rill Folding Bowl/ }),
+  ).toBeVisible();
+  await page.goto("/products/juniper?variant=juniper-forest-2p");
+  await page
+    .getByRole("button", { name: "Compare variant", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Start a Shelter comparison" }),
+  ).toBeVisible();
+  await expect(page.getByRole("table")).not.toContainText("Juniper Dome Tent");
+  await page.getByRole("button", { name: "Keep current selection" }).click();
   await page.goto("/products/alder?variant=alder-1l");
   await page
     .getByRole("button", { name: "Compare variant", exact: true })
     .click();
-  await page.getByRole("link", { name: "Compare selected (2/3)" }).click();
   await expect(page).toHaveURL(/\/compare$/);
   await page.reload();
   const table = page.getByRole("table");
@@ -38,14 +46,16 @@ test("home collections lead to product details and the dedicated bag", async ({
     await page
       .locator("#deals, #shopping-guide, #popular, #bundles, #catalog")
       .evaluateAll((nodes) => nodes.map((node) => node.id)),
-  ).toEqual(["deals", "shopping-guide", "popular", "bundles", "catalog"]);
-  await page.getByRole("button", { name: "Open shopping chat" }).click();
+  ).toEqual(["deals", "popular", "bundles", "shopping-guide", "catalog"]);
   await expect(
-    page
-      .getByRole("dialog")
-      .getByRole("button", { name: "View bag and checkout" }),
+    page.locator("#shopping-guide").getByLabel("Message the field guide"),
   ).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(page.locator("#deals .flash-clock").first()).toContainText(
+    "Flash sale ends in",
+  );
+  await expect(
+    page.getByRole("link", { name: /Compare selected/ }),
+  ).toHaveCount(0);
   const deal = page.locator("#deals article").first();
   await expect(deal).toContainText("sold");
   await deal.locator(".producttitle a").click();

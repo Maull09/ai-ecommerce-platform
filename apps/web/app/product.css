@@ -499,9 +499,7 @@
   text-underline-offset: 3px;
 }
 .shop-destination {
-  width: 100%;
-  max-width: none;
-  padding: 20px clamp(16px, 4vw, 48px) 64px;
+  padding-block: 20px 64px;
   min-height: 65vh;
 }
 .shop-destination .back-link {
