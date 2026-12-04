@@ -71,7 +71,7 @@ export function ProductDetail({
   return (
     <main className="product-page">
       <nav className="breadcrumbs" aria-label="Breadcrumb">
-        <a href="/#catalog">
+        <a className="back-link" href="/#catalog">
           <ArrowLeft size={15} /> Shop gear
         </a>
         <span>/</span>

@@ -1,21 +1,19 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { ConversationTools } from "./ConversationTools";
-import { ArrowUp, Compass } from "lucide-react";
-import { api, problem, money, type Product, type Summary } from "./client";
-type Message = { role: string; content: string; products?: Product[] };
+import { ChatReply, type ChatMessage } from "./ChatReply";
+import { ArrowUp, Compass, ShoppingBag, ChevronUp } from "lucide-react";
+import { api, problem, type Summary } from "./client";
 export function Chat({
   inline = false,
   refresh,
   checkoutPanel,
-  select,
 }: {
   inline?: boolean;
   refresh: () => Promise<void>;
   checkoutPanel: (quote: (Summary & { id: string }) | null) => React.ReactNode;
-  select: (p: Product) => void;
 }) {
-  const [messages, setMessages] = useState<Message[]>([]),
+  const [messages, setMessages] = useState<ChatMessage[]>([]),
     [draft, setDraft] = useState(""),
     [live, setLive] = useState(""),
     [busy, setBusy] = useState(false),
@@ -29,7 +27,7 @@ export function Chat({
   const [activity, setActivity] = useState("");
   useEffect(() => {
     let current = true;
-    api<Message[]>("/assistant/history")
+    api<ChatMessage[]>("/assistant/history")
       .then((rows) => {
         if (current) setMessages(rows);
       })
@@ -44,9 +42,17 @@ export function Chat({
     };
   }, []);
   useEffect(() => {
-    if (inline && conversation.current)
-      conversation.current.scrollTop = conversation.current.scrollHeight;
-    else end.current?.scrollIntoView({ block: "nearest" });
+    const thread = conversation.current;
+    if (inline && thread) {
+      const last = end.current?.previousElementSibling;
+      if (!busy && last)
+        thread.scrollTop +=
+          last.getBoundingClientRect().top -
+          thread.getBoundingClientRect().top -
+          12;
+      else thread.scrollTop = thread.scrollHeight;
+    } else if (busy || messages.length)
+      end.current?.scrollIntoView({ block: "nearest" });
   }, [messages, live, busy, inline]);
   async function send(value: string) {
     if (loadingHistory || busy || !value.trim()) return;
@@ -133,27 +139,17 @@ export function Chat({
             ))}
           </div>
         )}
-        {messages.map((m, i) => (
-          <div className={"bubble " + m.role} key={i}>
-            <small>{m.role === "user" ? "You" : "Field guide"}</small>
-            {m.content}
-            {m.products?.map((p) => (
-              <button
-                className="chat-product"
-                key={p.sku}
-                onClick={() => {
-                  void api("/shop/metric", {
-                    event: "assistant_product_click",
-                  });
-                  select(p);
-                }}
-              >
-                {p.name} · {p.specs.split(" · ")[0]} · {money(p.cents)}
-              </button>
-            ))}
-          </div>
+        {messages.map((message, i) => (
+          <ChatReply key={i} message={message} />
         ))}
-        {busy && <p>{live || activity}</p>}
+        {busy &&
+          (live ? (
+            <ChatReply message={{ role: "assistant", content: live }} />
+          ) : (
+            <p className="chat-activity" role="status">
+              {activity}
+            </p>
+          ))}
         {error && <p role="alert">{error}</p>}
         <div ref={end} />
       </div>
@@ -175,7 +171,12 @@ export function Chat({
             aria-expanded={checkout}
             onClick={() => setCheckout(!checkout)}
           >
-            {checkout ? "Close checkout" : "View bag and checkout"} →
+            {checkout ? (
+              <ChevronUp size={16} aria-hidden="true" />
+            ) : (
+              <ShoppingBag size={16} aria-hidden="true" />
+            )}
+            {checkout ? "Close checkout" : "View bag and checkout"}
           </button>
         </div>
       )}

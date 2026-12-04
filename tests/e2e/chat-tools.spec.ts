@@ -104,4 +104,19 @@ test("shopper sends a message on the home page and the reply updates the same ba
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.reload();
   await expect(guide.locator(".bubble.assistant")).toContainText("Ridgeline");
+  const match = guide
+    .getByRole("article")
+    .filter({ has: page.getByRole("heading", { name: "Ridgeline Rolltop" }) })
+    .first();
+  await expect(match.getByRole("img")).toBeVisible();
+  await expect(match.locator(".match-specs")).toContainText("20 L");
+  await guide
+    .getByLabel("Message the field guide")
+    .fill("Find a waterproof pack under $100");
+  await guide.getByRole("button", { name: "Send message" }).click();
+  const answer = guide.locator(".bubble.assistant").last();
+  await expect(answer.locator("strong")).toHaveText("Waterproof picks");
+  await expect(answer.getByRole("listitem")).toContainText("specifications");
+  await answer.getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/products\/ridgeline\?variant=/);
 });
