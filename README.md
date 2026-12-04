@@ -1,8 +1,14 @@
-# Fieldwork Supply
+# AI E-commerce Platform with Ollama and MCP
 
-Fieldwork Supply is a local outdoor gear store where a shopper can ask an AI guide to find a pack, compare its sizes, put the chosen variant in their bag, and check out in the same conversation. A staff workspace handles the other side of that purchase, from stock at two pickup counters to shipment, support, and refunds.
+This local AI e-commerce platform lets shoppers find products, compare variants, and check out through a conversational shopping assistant. For example, ask **“Find me a bottle under $30.”** The assistant searches the catalog, shows matching bottles with photos and prices, and can add the size you choose to the same bag you use on the storefront.
 
-The project doubles as a system design lab. Both the website and the AI use the same catalog, inventory, bag, and order records. You can follow a purchase across services, race two checkouts for the last item, or measure what happens when a catalog grows to 100,000 variants. Payments are simulated, email goes to a local inbox, and model inference runs on your machine.
+Ollama runs the language model on your machine. Through the **Model Context Protocol (MCP)**, the assistant calls the store’s search, cart, and checkout tools. The commerce service checks inventory and calculates the quote. The shopper reviews the total and approves a simulated payment in chat.
+
+## Fieldwork Supply
+
+Fieldwork Supply is the outdoor gear store built on the platform. Follow a pack from its product page to pickup at one of two counters, then open the staff workspace to see how the order is fulfilled. Receipts and tracking notices arrive in a local inbox.
+
+The store also serves as a system design lab. You can trace the same order across services, race concurrent checkouts for the last unit, or measure catalog search latency with 100,000 synthetic variants.
 
 [Product tour](#product-tour) · [Try a purchase](#try-a-purchase) · [Run locally](#run-locally) · [Architecture](#architecture) · [Tests and scale experiments](#tests-and-scale-experiments)
 
