@@ -2,6 +2,7 @@
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  ArrowLeft,
   ArrowRight,
   Backpack,
   PackageOpen,
@@ -488,7 +489,6 @@ function Storefront({
             initialQuote={quote}
           />
         )}
-        select={select}
       />
     );
   }
@@ -544,7 +544,7 @@ function Storefront({
       {destination ? (
         <main className="shop-destination">
           <a className="back-link" href="/#catalog">
-            ← Continue shopping
+            <ArrowLeft size={16} aria-hidden="true" /> Continue shopping
           </a>
           <h1>
             {destination === "account"

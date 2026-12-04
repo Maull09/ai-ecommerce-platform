@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { money, gearLink, type Product } from "../../../components/client";
 export default async function SharedWishlist({
@@ -16,7 +17,9 @@ export default async function SharedWishlist({
   const items: Product[] = await res.json();
   return (
     <main className="staff">
-      <a href="/">← Fieldwork Supply</a>
+      <a href="/" className="back-link">
+        <ArrowLeft size={16} aria-hidden="true" /> Fieldwork Supply
+      </a>
       <h1>Shared wishlist</h1>
       {!items.length && <p>No gear saved yet.</p>}
       {items.map((p) => (

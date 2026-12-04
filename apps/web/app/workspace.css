@@ -120,15 +120,6 @@
   min-height: 0;
   margin-inline: auto;
 }
-.inline-chat .conversation {
-  flex: none;
-  max-height: min(55vh, 380px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.inline-chat .bubble:not(.user) {
-  background: #fffefb;
-}
 .inline-chat .chat-actions {
   order: 2;
   display: flex;
@@ -136,7 +127,7 @@
   align-items: start;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 16px;
 }
 .inline-chat .chat-actions > * {
   margin: 0;

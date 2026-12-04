@@ -530,29 +530,6 @@ textarea {
   text-align: left;
   background: var(--paper);
 }
-.bubble {
-  margin: 10px 0;
-  padding: 12px 15px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.bubble.user {
-  background: #eaf0e6;
-  margin-left: 28px;
-}
-.bubble small {
-  display: block;
-  font-weight: bold;
-  margin-bottom: 4px;
-}
-.chat-product {
-  display: block;
-  margin-top: 6px;
-  background: white;
-  text-align: left;
-}
 .composer {
   gap: 8px;
   position: sticky;

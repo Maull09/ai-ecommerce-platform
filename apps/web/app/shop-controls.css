@@ -1,0 +1,136 @@
+/* Shared controls on shopper pages and in the shopping chat. */
+:root {
+  --control-ink: #2d4938;
+  --control-border: #bbc8b6;
+  --control-surface: #fffefa;
+  --control-hover: #e9efe3;
+}
+:is(.catalog, .shop-destination, .product-page, .chat) select {
+  appearance: none;
+  min-height: 42px;
+  padding: 8px 34px 8px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 9px;
+  color: var(--control-ink);
+  background-color: var(--control-surface);
+  background-image:
+    linear-gradient(45deg, transparent 50%, #526c55 50%),
+    linear-gradient(135deg, #526c55 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) center,
+    calc(100% - 10px) center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+:is(.catalog, .shop-destination, .product-page, .chat) select:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+:is(.catalog, .shop-destination, .product-page, .chat)
+  select:not(:disabled):hover {
+  border-color: #738b70;
+}
+:is(
+    .catalog,
+    .shop-destination,
+    .product-secondary,
+    .product-buy,
+    .detail-block,
+    .chat-actions,
+    .chat .bag,
+    .welcome
+  )
+  button:not(.primary, .quick-add) {
+  min-height: 40px;
+  border-radius: 9px;
+  border-color: var(--control-border);
+  background: var(--control-surface);
+  color: var(--control-ink);
+  font-weight: 600;
+}
+:is(
+    .catalog,
+    .shop-destination,
+    .product-secondary,
+    .product-buy,
+    .detail-block,
+    .chat-actions,
+    .chat .bag,
+    .welcome
+  )
+  button:not(.primary):enabled:hover,
+:is(
+    .catalog,
+    .shop-destination,
+    .product-secondary,
+    .product-buy,
+    .detail-block,
+    .chat-actions
+  )
+  button[aria-pressed="true"],
+.catalog .filterbtn[aria-expanded="true"] {
+  background: var(--control-hover);
+  border-color: #698365;
+}
+:is(.product-page, .shop-destination, .chat) button.primary {
+  min-height: 44px;
+  border-radius: 9px;
+  border-color: #294533;
+  background: #294533;
+  color: #fffef8;
+  font-weight: 700;
+}
+:is(.product-page, .shop-destination, .chat) button.primary:enabled:hover {
+  background: #1a3424;
+}
+.catalog .quick-add {
+  background: #e9efe3;
+  border-color: #becdb8;
+  color: var(--control-ink);
+}
+.shop-destination a.back-link,
+.breadcrumbs a.back-link,
+main > a.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 7px 13px;
+  text-decoration: none;
+  font-size: 14px;
+  color: var(--control-ink);
+  background: #eef1e8;
+  border: 1px solid #ced8c7;
+  border-radius: 999px;
+  font-weight: 600;
+}
+a.back-link:hover {
+  box-shadow: inset 0 0 0 1px #81947c;
+}
+.variant-picks a {
+  border-radius: 10px;
+  background: var(--control-surface);
+}
+.variant-picks a:hover {
+  border-color: #607c60;
+}
+.variant-picks a[aria-current="true"] {
+  background: #304e3d;
+  border-color: #304e3d;
+  color: white;
+}
+.variant-picks a[aria-current="true"] span {
+  color: #e5efdf;
+}
+.stepper button {
+  min-width: 36px;
+}
+@media (forced-colors: active) {
+  :is(.catalog, .shop-destination, .product-page, .chat) select {
+    appearance: auto;
+  }
+  .variant-picks a[aria-current="true"] {
+    outline: 2px solid SelectedItem;
+  }
+}

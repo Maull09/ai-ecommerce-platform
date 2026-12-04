@@ -1,3 +1,4 @@
+import { Headphones, ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, problem } from "./client";
 import { ActionForm } from "./ActionForm";
@@ -87,7 +88,10 @@ export function ConversationTools({
           void load().catch((e) => setError(problem(e)));
       }}
     >
-      <summary>Contact store staff</summary>
+      <summary>
+        <Headphones size={16} aria-hidden="true" /> Contact store staff{" "}
+        <ChevronDown className="support-chevron" size={14} aria-hidden="true" />
+      </summary>
       {fields}
     </details>
   );

@@ -61,16 +61,21 @@ export function Bag({
     [busy, setBusy] = useState(false);
   const refresh = async () => setOrders(await api<Order[]>("/shop/orders"));
   useEffect(() => {
-    void refresh().catch((e) => setError(problem(e)));
-  }, [bag.version]);
+    if (standalone || session?.id)
+      void refresh().catch((e) => setError(problem(e)));
+  }, [bag.version, standalone, session?.id]);
+  const currentOrder = orders.find((o) => o.id === session?.id);
+  const awaitingPayment = standalone
+    ? orders.some((o) => o.status === "pending")
+    : currentOrder?.status === "pending";
   useEffect(() => {
-    if (!orders.some((o) => o.status === "pending")) return;
+    if (!awaitingPayment) return;
     const t = setInterval(
       () => void refresh().catch((e) => setError(problem(e))),
       2000,
     );
     return () => clearInterval(t);
-  }, [orders]);
+  }, [awaitingPayment]);
   const run = async (f: () => Promise<void>) => {
     setBusy(true);
     setError("");
@@ -89,9 +94,7 @@ export function Bag({
     await onUpdate();
     await refresh();
   }
-  const pending =
-    session?.access &&
-    orders.find((o) => o.id === session.id)?.status === "pending";
+  const pending = session?.access && currentOrder?.status === "pending";
   return (
     <section className={standalone ? "bag bag-page" : "bag"}>
       <div className="bag-items">
@@ -341,10 +344,7 @@ export function Bag({
         <div className="review">
           <h3>Test payment</h3>
           <p>
-            Amount{" "}
-            <b>
-              {money(orders.find((o) => o.id === session!.id)!.summary.total)}
-            </b>
+            Amount <b>{money(currentOrder!.summary.total)}</b>
           </p>
           <div className="actions">
             {(["approve", "decline", "delay"] as const).map((action) => (
@@ -358,7 +358,7 @@ export function Bag({
                       action,
                       access: session!.access,
                     });
-                    setSession(null);
+                    setSession({ ...session!, access: undefined });
                     await refresh();
                   })
                 }
@@ -374,7 +374,16 @@ export function Bag({
         </div>
       )}
       {error && <p role="alert">{error}</p>}
-      {orders.length > 0 && (
+      {!standalone && currentOrder && !pending && (
+        <div className="checkout-receipt" role="status">
+          <strong>Order #{currentOrder.id.slice(0, 8)}</strong>
+          <span>
+            {currentOrder.status} · {money(currentOrder.summary.total)}
+          </span>
+          <a href="/bag">View order details</a>
+        </div>
+      )}
+      {standalone && orders.length > 0 && (
         <>
           <h3 className="recent-orders-heading">Recent orders</h3>
           {orders.map((o) => (

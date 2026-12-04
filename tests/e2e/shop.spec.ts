@@ -19,9 +19,16 @@ test("a shopper completes a simulated purchase inside the chat panel", async ({
   await expect(page.getByText("Total in USD")).toContainText("$93.45");
   await page.getByRole("button", { name: "Continue to payment" }).click();
   await page.getByRole("button", { name: "Approve payment" }).click();
-  await expect(page.locator(".order")).toContainText("paid");
+  const guide = page.locator("#shopping-guide");
+  await expect(guide.locator(".checkout-receipt")).toContainText("paid");
+  await expect(
+    guide.getByRole("heading", { name: "Recent orders" }),
+  ).toHaveCount(0);
   await page.reload();
   await page.getByRole("link", { name: /^Bag / }).click();
+  await expect(
+    page.getByRole("heading", { name: "Recent orders" }),
+  ).toBeVisible();
   await expect(page.locator(".order")).toContainText("paid");
   const [order] = await (await page.request.get("/shop/orders")).json();
   await page.goto("/staff");
