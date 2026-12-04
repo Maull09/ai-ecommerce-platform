@@ -30,7 +30,10 @@ test("full catalog photos, a shared wishlist, a bundle and a gift quote", async 
   await expect(page.getByText("Saved to your account wishlist.")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: /^Account(?:,|$)/ }).click();
-  await page.getByText("Wishlist (1)", { exact: true }).click();
+  await page.getByRole("button", { name: "Wishlist", exact: true }).click();
+  await expect(page.locator(".saved-item img")).toBeVisible();
+  await expect(page.locator(".saved-item")).toContainText("Accessories");
+  await expect(page.locator(".customer-workspace details")).toHaveCount(0);
   await page.getByRole("button", { name: "Create read-only link" }).click();
   const link = await page.getByLabel("Read-only wishlist link").inputValue();
   const viewer = await browser.newContext();
@@ -96,6 +99,32 @@ test("full catalog photos, a shared wishlist, a bundle and a gift quote", async 
   await staff.goto("/staff");
   await staff.getByLabel("Local staff key").fill(process.env.STAFF_KEY!);
   await staff.getByRole("button", { name: "Sign in", exact: true }).click();
+  const navigation = staff.getByRole("navigation", {
+    name: "Staff navigation",
+  });
+  await navigation
+    .getByRole("button", { name: "Promotions", exact: true })
+    .click();
+  await expect(
+    staff.locator(".promo-code").filter({ hasText: "TRAIL10" }),
+  ).toBeVisible();
+  await navigation
+    .getByRole("button", { name: "Work queue", exact: true })
+    .click();
+  const ticket = staff
+    .locator(".queue-record")
+    .filter({ hasText: order.id.slice(0, 8) })
+    .filter({ hasText: "Support ticket" });
+  await expect(ticket.locator(".dashboard-lines img").first()).toBeVisible();
+  await ticket
+    .getByRole("button", { name: "Open ticket conversation" })
+    .click();
+  await expect(
+    staff.getByText("Can you confirm that a gift slip is included?"),
+  ).toBeVisible();
+  await expect(
+    staff.locator(".staff-content details, .staff-content select"),
+  ).toHaveCount(0);
   await staff
     .getByRole("navigation", { name: "Staff navigation" })
     .getByRole("button", { name: "Orders", exact: true })
@@ -108,9 +137,9 @@ test("full catalog photos, a shared wishlist, a bundle and a gift quote", async 
     staff.getByLabel("Order reference", { exact: true }),
   ).toHaveAttribute("value", order.id);
   const reference = staff
-    .locator("summary")
+    .locator(".staff-order")
     .filter({ hasText: order.id.slice(0, 8) });
-  await reference.click();
+  await expect(reference.locator(".gear-thumb").first()).toBeVisible();
   const [slip] = await Promise.all([
     staff.waitForEvent("popup"),
     staff.getByRole("link", { name: "Open printable gift slip" }).click(),
@@ -119,9 +148,7 @@ test("full catalog photos, a shared wishlist, a bundle and a gift quote", async 
   await expect(slip.locator("main")).not.toContainText("$");
   await slip.close();
   await staff.bringToFront();
-  const row = staff.locator("details").filter({ has: reference });
-  if (!(await row.evaluate((el) => (el as HTMLDetailsElement).open)))
-    await reference.click();
+
   await staff
     .getByRole("button", { name: "Issue full simulated refund" })
     .click();

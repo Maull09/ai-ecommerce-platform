@@ -1,0 +1,335 @@
+.customer-workspace {
+  display: grid;
+  grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
+  gap: clamp(16px, 3vw, 40px);
+  align-items: start;
+}
+.account-rail {
+  display: grid;
+  gap: 8px;
+  padding: 22px 16px;
+  border-radius: 14px;
+  background: #243d31;
+  color: white;
+  overflow-wrap: anywhere;
+}
+.account-rail > strong {
+  font:
+    normal 24px/1.2 Georgia,
+    serif;
+}
+.account-rail > small {
+  color: #d8e3d6;
+}
+.account-rail nav {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 12px 0;
+  border-block: 1px solid #536756;
+}
+.shop-destination .customer-workspace .account-rail button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: white;
+  border: 1px solid transparent;
+  background: transparent;
+  text-align: left;
+}
+.shop-destination
+  .customer-workspace
+  .account-rail
+  button:is([aria-current], :enabled:hover) {
+  background: #395443;
+  border-color: #64836a;
+}
+.account-stats,
+.promo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 12px;
+  margin-block: 14px 24px;
+}
+.account-stats > div,
+.promo-code {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  border-radius: 10px;
+  border: 1px solid #cdd8c8;
+  padding: 16px;
+  background: #eef2e9;
+}
+.account-stats strong {
+  font:
+    normal 32px Georgia,
+    serif;
+}
+.account-pane,
+.dash-record,
+.choice-field,
+.variant-choices {
+  min-width: 0;
+}
+.dash-record,
+.saved-item,
+.offer-record {
+  margin: 0 0 16px;
+  padding: clamp(14px, 2vw, 26px);
+  background: #fffefa;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.dash-record h2,
+.record-head h2 {
+  font:
+    normal clamp(21px, 2vw, 28px) / 1.15 Georgia,
+    serif;
+  margin: 0;
+}
+.dash-record h3,
+.dash-block h3,
+.promo-code h3 {
+  margin: 0 0 8px;
+}
+.dash-block {
+  margin-block: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.record-head,
+.record-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.record-head > :last-child:not(:first-child) {
+  margin-inline-start: auto;
+}
+.record-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 12px 20px;
+  margin: 18px 0;
+  padding: 14px;
+  background: #f5f4ed;
+  border-radius: 8px;
+}
+.record-facts dt,
+.gear-line small,
+.offer-record small,
+.variant-choices small {
+  display: block;
+  color: #526254;
+  font-size: 13px;
+}
+.record-facts dd {
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+.dashboard-lines {
+  padding: 0;
+  margin: 12px 0;
+  list-style: none;
+}
+.gear-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  color: inherit;
+  text-decoration: none;
+}
+.gear-line > span > :is(strong, span, b) {
+  display: block;
+}
+.dashboard-lines li {
+  border-bottom: 1px solid var(--line);
+}
+.gear-price {
+  text-align: right;
+}
+.gear-thumb {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  background: #f0ede5;
+  border-radius: 8px;
+}
+.saved-item {
+  margin: 10px 0;
+  padding: 8px 14px;
+}
+.saved-item .record-actions {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.record-actions .form,
+.staff .dash-record .form {
+  margin: 8px 0;
+  padding: 8px 0;
+  border: 0;
+}
+.staff .dash-record .form:has(+ .form),
+.staff .dash-record .form + .form {
+  border-top: 1px solid var(--line);
+}
+.staff .form > button {
+  justify-self: start;
+  align-self: end;
+}
+.staff .form > :is(.choice-field, .variant-choices) {
+  grid-column: 1/-1;
+}
+.choice-field,
+.variant-choices {
+  padding: 0;
+  margin: 8px 0;
+  border: 0;
+}
+.choice-field legend,
+.variant-choices legend {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.choice-field > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.choice-field label,
+.variant-choices label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: white;
+}
+.staff .choice-field label,
+.staff .variant-choices label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.choice-field label:has(:checked),
+.variant-choices label:has(:checked) {
+  background: #e8efe4;
+  border-color: #698365;
+}
+.staff :is(.choice-field, .variant-choices) input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #35543e;
+  flex: none;
+}
+.variant-choices > div {
+  display: grid;
+  max-height: 220px;
+  overflow: auto;
+  gap: 4px;
+}
+.offer-list,
+.inventory-list {
+  margin-top: 14px;
+}
+.offer-record {
+  background: #f7f6f1;
+  padding: 16px;
+  margin-bottom: 10px;
+}
+.promo-code {
+  border-inline-start: 4px solid #64836a;
+}
+.staff .inventory-list {
+  display: grid;
+  gap: 6px;
+}
+.staff .inventory-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  text-align: left;
+  padding: 12px;
+  background: #fffefa;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.staff-status {
+  text-transform: capitalize;
+}
+@media (max-width: 740px) {
+  .customer-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .account-rail nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .staff .inventory-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .staff .inventory-row .staff-status {
+    grid-column: 2;
+  }
+  .gear-thumb {
+    width: 48px;
+    height: 48px;
+  }
+  .gear-line {
+    gap: 8px;
+  }
+}
+
+.account-orders .order-services {
+  margin-block: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.customer-workspace .form input[type="checkbox"] {
+  width: 1em;
+  accent-color: #35543e;
+}
+.account-pane .form > button {
+  justify-self: start;
+}
+.account-pane .dash-block .form {
+  max-width: 44rem;
+}
+
+@media (max-width: 740px) {
+  .account-rail {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    padding: 14px;
+  }
+  .account-rail > svg {
+    grid-row: 1/3;
+  }
+  .account-rail > strong,
+  .account-rail > small {
+    grid-column: 2;
+  }
+  .account-rail > button {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+  .account-rail nav {
+    grid-column: 1/-1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+    margin: 4px 0 0;
+    padding: 8px 0 0;
+    border-bottom: 0;
+  }
+  .record-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

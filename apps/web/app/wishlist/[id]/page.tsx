@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
-import { money, gearLink, type Product } from "../../../components/client";
+import { SavedItem } from "../../../components/DashboardGear";
+import { type Product } from "../../../components/client";
 export default async function SharedWishlist({
   params,
 }: {
@@ -23,12 +24,7 @@ export default async function SharedWishlist({
       <h1>Shared wishlist</h1>
       {!items.length && <p>No gear saved yet.</p>}
       {items.map((p) => (
-        <p key={p.sku}>
-          <a href={gearLink(p)}>
-            {p.name} · {p.specs}
-          </a>{" "}
-          · {money(p.cents)}
-        </p>
+        <SavedItem key={p.sku} product={p} />
       ))}
     </main>
   );

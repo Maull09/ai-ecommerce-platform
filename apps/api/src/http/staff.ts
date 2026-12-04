@@ -84,7 +84,7 @@ export function staffRoutes(app: FastifyInstance) {
         ? []
         : (
             await pool.query(
-              "SELECT id,summary,status,carrier,tracking,delivery FROM orders WHERE id::text LIKE lower($1)||'%' AND ($2='' OR status=$2) ORDER BY created DESC LIMIT 100",
+              "SELECT id,created,summary,status,carrier,tracking,delivery FROM orders WHERE id::text LIKE lower($1)||'%' AND ($2='' OR status=$2) ORDER BY created DESC LIMIT 100",
               [reference, status],
             )
           ).rows,

@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, problem } from "./client";
+import { ChoiceField } from "./ChoiceField";
+import { OrderLines } from "./DashboardGear";
+import { api, problem, money, type Line } from "./client";
 import { ActionForm } from "./ActionForm";
 import { Thread, type Message } from "./OrderSupport";
 export type Member = {
@@ -14,6 +16,9 @@ type Work = {
   status: string;
   assignee: string | null;
   since: string;
+  items: Line[];
+  total: number;
+  shipping: string;
 };
 type Queue = { work: Work[]; people: { login: string }[] };
 type Audit = {
@@ -106,67 +111,96 @@ export function WorkQueue({
   }, [path, revision]);
   return (
     <section className="staff-queue">
-      <label>
-        Queue view
-        <select value={owner} onChange={(e) => setOwner(e.target.value)}>
-          <option value="">All open work</option>
-          <option value={member.login}>Assigned to me</option>
-        </select>
-      </label>
+      {open ? (
+        <button onClick={() => setOpen(null)}>Back to work queue</button>
+      ) : (
+        <ChoiceField
+          label="Queue view"
+          name="queue-view"
+          options={[
+            { value: "", label: "All open work" },
+            { value: member.login, label: "Assigned to me" },
+          ]}
+          initial={owner}
+          onChange={setOwner}
+        />
+      )}
       {error && <p role="alert">{error}</p>}
       {!queue.work.length && <p>No open work in this view.</p>}
-      {queue.work.map((w) => (
-        <div key={w.kind + w.id} className="order">
-          <strong>
-            {w.kind === "order" ? "Order" : "Support ticket"} ·{" "}
-            {w.order_id.slice(0, 8)} · {w.status}
-          </strong>
-          <p>
-            {w.assignee ?? "Unassigned"} · Waiting {waitingTime(w.since)} ·
-            Since {new Date(w.since).toLocaleString()}
-          </p>
-          <ActionForm
-            label="Save assignment"
-            action={async (f) => {
-              await api("/shop/staff/assign", {
-                kind: w.kind,
-                id: w.id,
-                owner: f.get("owner") || null,
-              });
-              await reload();
-            }}
-          >
-            <label>
-              Assigned staff
-              <select
-                name="owner"
-                key={w.assignee}
-                defaultValue={w.assignee ?? ""}
-              >
-                <option value="">Unassigned</option>
-                {queue.people.map((p) => (
-                  <option key={p.login}>{p.login}</option>
-                ))}
-              </select>
-            </label>
-          </ActionForm>
-          {w.kind === "order" ? (
-            <button onClick={() => findOrder(w.id)}>
-              Open fulfillment order
-            </button>
-          ) : (
-            <button
-              aria-expanded={open === w.id}
-              onClick={() => setOpen(open === w.id ? null : w.id)}
+      {queue.work
+        .filter((w) => !open || w.id === open)
+        .map((w) => (
+          <article key={w.kind + w.id} className="dash-record queue-record">
+            <div className="record-head">
+              <h2>{w.kind === "order" ? "Fulfillment" : "Support ticket"}</h2>
+              <span className="staff-status">{w.status}</span>
+              <b>{money(w.total)}</b>
+            </div>
+            <dl className="record-facts">
+              <div>
+                <dt>Order</dt>
+                <dd>#{w.order_id.slice(0, 8)}</dd>
+              </div>
+              <div>
+                <dt>Assigned to</dt>
+                <dd>{w.assignee ?? "Unassigned"}</dd>
+              </div>
+              <div>
+                <dt>Waiting since</dt>
+                <dd>
+                  {new Date(w.since).toLocaleString()} ({waitingTime(w.since)})
+                </dd>
+              </div>
+              <div>
+                <dt>Delivery</dt>
+                <dd>{w.shipping}</dd>
+              </div>
+            </dl>
+            <OrderLines items={w.items} showSku />
+            <ActionForm
+              label="Save assignment"
+              action={async (f) => {
+                await api("/shop/staff/assign", {
+                  kind: w.kind,
+                  id: w.id,
+                  owner: f.get("owner") || null,
+                });
+                await reload();
+              }}
             >
-              Ticket conversation
-            </button>
-          )}
-          {w.kind === "ticket" && open === w.id && (
-            <TicketReply id={w.id} reload={reload} />
-          )}
-        </div>
-      ))}
+              <ChoiceField
+                key={w.assignee ?? ""}
+                name="owner"
+                label="Assigned staff"
+                initial={w.assignee ?? ""}
+                options={[
+                  { value: "", label: "Unassigned" },
+                  ...queue.people.map((p) => p.login),
+                ]}
+              />
+            </ActionForm>
+            {w.kind === "order" ? (
+              <button onClick={() => findOrder(w.id)}>
+                Open fulfillment order
+              </button>
+            ) : (
+              !open && (
+                <button onClick={() => setOpen(w.id)}>
+                  Open ticket conversation
+                </button>
+              )
+            )}
+            {w.kind === "ticket" && open === w.id && (
+              <TicketReply
+                id={w.id}
+                reload={async () => {
+                  await reload();
+                  setOpen(null);
+                }}
+              />
+            )}
+          </article>
+        ))}
     </section>
   );
 }
@@ -180,8 +214,8 @@ export function ManagerTools({ member }: { member: Member }) {
   const [audit, setAudit] = useState<Audit[]>([]);
   return (
     <>
-      <details>
-        <summary>Staff accounts</summary>
+      <section className="dash-record">
+        <h2>Staff accounts</h2>
         <ActionForm
           label="Create staff account"
           action={async (f) => {
@@ -205,19 +239,17 @@ export function ManagerTools({ member }: { member: Member }) {
               autoComplete="new-password"
             />
           </label>
-          <label>
-            Role
-            <select name="role">
-              <option>catalog</option>
-              <option>fulfillment</option>
-              <option>manager</option>
-            </select>
-          </label>
+          <ChoiceField
+            name="role"
+            label="Role"
+            initial="catalog"
+            options={["catalog", "fulfillment", "manager"]}
+          />
         </ActionForm>
-      </details>
+      </section>
       {error && <p role="alert">{error}</p>}
-      <details>
-        <summary>Change staff roles</summary>
+      <section className="dash-record">
+        <h2>Change staff roles</h2>
         {people
           .filter((p) => p.login !== member.login && p.login !== "local-staff")
           .map((p) => (
@@ -232,19 +264,17 @@ export function ManagerTools({ member }: { member: Member }) {
                 await load();
               }}
             >
-              <label>
-                {p.login}
-                <select name="role" defaultValue={p.role}>
-                  <option>catalog</option>
-                  <option>fulfillment</option>
-                  <option>manager</option>
-                </select>
-              </label>
+              <ChoiceField
+                name="role"
+                label={p.login}
+                initial={p.role}
+                options={["catalog", "fulfillment", "manager"]}
+              />
             </ActionForm>
           ))}
-      </details>
-      <details>
-        <summary>Staff audit history</summary>
+      </section>
+      <section className="dash-record">
+        <h2>Staff audit history</h2>
         <ActionForm
           label="Look up changes"
           action={async (f) => {
@@ -282,7 +312,7 @@ export function ManagerTools({ member }: { member: Member }) {
             </ul>
           </div>
         ))}
-      </details>
+      </section>
     </>
   );
 }
