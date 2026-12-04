@@ -1,93 +1,151 @@
 # Fieldwork Supply
 
-A local outdoor gear store for learning system design. Browse goods, ask an Ollama model to find or add an exact variant through MCP, review a quote, and approve a simulated payment. Signed payment events update PostgreSQL and a worker sends receipts to Mailpit.
+Fieldwork Supply is a local outdoor gear store where a shopper can ask an AI guide to find a pack, compare its sizes, put the chosen variant in their bag, and check out in the same conversation. A staff workspace handles the other side of that purchase, from stock at two pickup counters to shipment, support, and refunds.
+
+The project doubles as a system design lab. Both the website and the AI use the same catalog, inventory, bag, and order records. You can follow a purchase across services, race two checkouts for the last item, or measure what happens when a catalog grows to 100,000 variants. Payments are simulated, email goes to a local inbox, and model inference runs on your machine.
+
+[Product tour](#product-tour) · [Try a purchase](#try-a-purchase) · [Run locally](#run-locally) · [Architecture](#architecture) · [Tests and scale experiments](#tests-and-scale-experiments)
+
+![Fieldwork Supply storefront with the alpine ridge hero, shop navigation, and featured sale items](docs/images/product/storefront.jpg)
+
+## Product tour
+
+### Browse and compare gear
+
+The seeded catalog has **23 models and 49 variants**. The home page opens with flash sales and discounts, followed by popular gear ranked by paid units, bundles, the shopping chat, and individual items. Product cards show price, rating, review count, and units sold. Flash sales count down to the actual end of the offer. Adding a bundle checks stock for all the pieces together.
+
+Search by name or category, sort by price, and combine filters such as capacity, laptop fit, waterproofing, and stock. Search for `dlta` to see both the suggested spelling and the Delta Camp Towel while keeping the original query. With semantic search enabled, try “carrying a laptop on a rainy commute.”
+
+On a product page, switch size or color to see that variant’s price and availability. Zoom the gallery, check dimensions or a pack’s torso fit, read verified reviews, or ask staff a question about the selected variant. Copying the product link preserves that selection.
+
+![Ridgeline Rolltop purchase panel with the 28 L variant selected, its price, gallery thumbnails, and availability](docs/images/product/ridgeline.jpg)
+
+The comparison page holds up to three variants in the same category. You can add a variant there or start from a product page. For the two Ridgeline packs below, the extra eight liters also change the price and the laptop sleeve size.
+
+![Side-by-side comparison of the 20 L and 28 L Ridgeline packs, showing photos, prices, laptop fit, and stock](docs/images/product/compare.jpg)
+
+### Shop with the AI field guide
+
+Type directly into the home page chat. Ollama interprets the request. The chat host calls shopper-scoped tools through the **Model Context Protocol (MCP)** to search the catalog, read or change the bag, request a checkout quote, or look up order status. A catalog match becomes a product card with its photo, price, specifications, and variant selector. Changing the selector updates the card’s specifications and price. Following the card opens that exact variant.
+
+Replies support Markdown lists and comparison tables. Chat and storefront share the same bag, so you can start a purchase in one and finish in the other. The shopper reviews the server-calculated total and approves payment in the simulator. If the guide cannot resolve a question, the shopper can edit the excerpt sent to staff.
+
+![Local AI guide comparing Mesa Canteen sizes and prices, with a catalog photo and a selectable variant in the reply](docs/images/product/field-guide.png)
+
+### Check out, collect, or ship
+
+The bag pairs quantities and line prices with delivery options. Choose standard or express shipping, or free pickup at Downtown or Trailhead. The estimate accounts for destination and preorder release dates. Apply a promotion or loyalty points, add gift wrapping and a message, then review the itemized USD quote.
+
+![Shopping bag containing one 28 L Ridgeline Rolltop alongside delivery details, shipping, gift wrapping, promotion code, and the review button](docs/images/product/bag.jpg)
+
+After approval, the worker sends a receipt with a private tracking link to Mailpit. A shipped order progresses through shipment and delivery. A pickup order progresses through ready for pickup and collection. The dedicated bag page shows order history, timelines, and support tickets. Checkout inside chat shows the status of the current transaction.
+
+### Manage an account
+
+Guests can purchase directly. Signing in brings the guest bag into the account and makes past orders, saved addresses, loyalty points, and chat history available across browsers. The sample account below belongs to Mira, a fictional shopper with a purchase history.
+
+![Mira’s demo account showing her loyalty balance, order history, profile controls, and address book](docs/images/product/account.jpg)
+
+| Area | What a shopper can do |
+| --- | --- |
+| Profile and access | Set a display name, verify an email address, change or reset a password, and revoke other browser sessions. Verification and password-reset links arrive in Mailpit. |
+| Addresses and wishlists | Label a default delivery address, save specific variants, share a read-only wishlist, revoke the link, or request a one-time restock email. |
+| Orders and reviews | Buy available items again at current prices, follow a support ticket, or rate a purchased product. Readers can sort reviews and filter by star rating. |
+| Promotions and loyalty | Try `TRAIL10` for 10% off merchandise. Earn one point per whole dollar of eligible paid merchandise and redeem points at one cent each. Refunds reverse the relevant points. |
+
+### Operate the store
+
+Open the staff workspace directly at `/staff`. Its overview surfaces recent orders, customer requests, catalog variants, active codes, and low-stock gear. Staff can follow a customer question through to a reply, or a paid order through to fulfillment.
+
+![Staff Overview with its task navigation, recent order statuses, customer-request count, and low-stock variants](docs/images/product/staff.jpg)
+
+| Role | Daily work |
+| --- | --- |
+| Catalog | Create draft variants, upload photos, publish gear, adjust stock by counter, and schedule discounts or flash sales. Each flash sale has an end time. |
+| Fulfillment | Find an order by reference or status, record shipping and tracking, mark pickups ready or collected, prepare a price-free gift slip, and work assigned orders and tickets. |
+| Manager | Access both work areas, manage named staff accounts and roles, inspect shop activity and audit history, and issue full simulated refunds. Changing a staff member’s role revokes their active sessions. |
+
+The screenshots use local demonstration data. Stock, offer timers, and dashboard counts change as you shop. The [feature checklist for the pictured version](https://github.com/Maull09/ai-ecommerce-platform/blob/ed4027062591e526784f3582edc8f179f292292b/todo.md) tracks implemented features and suggested improvements.
+
+## Try a purchase
+
+1. Ask the field guide **“Find the Mesa Canteen and compare its sizes.”** Select a size in the result card to inspect how its specifications and price change.
+2. Ask **“Add one 750 ml Mesa Canteen to my bag.”** Open **View bag and checkout** and check the variant and quantity. You can also open Bag from the header.
+3. Enter fictional delivery details and choose **Review total**. At the seeded $29 price, one 750 ml canteen with standard delivery totals $35.45, including $5 shipping and $1.45 demo tax. Switch to pickup and the same bag totals $30.45 before any promotion, points, or gift wrapping. Select **Continue to payment** and approve the simulated payment.
+4. Open Mailpit for the receipt. Use the order reference in the staff workspace to record shipment or mark the pickup ready. Reopen the private tracking link to see the new status.
+
+To explore recovery, repeat the flow with a decline or an eight-second delay. A pending order can reopen its payment session. Standard shipping is $5, waived at a $75 merchandise subtotal. Express shipping is $12, demo merchandise tax is 5%, and optional gift wrapping is $4 per order.
 
 ## Run locally
 
-Use Node.js 22.17 or newer, pnpm 10, and Docker Compose v2. From this directory run the following commands. The first installation downloads dependencies, container images, and model weights.
+Use Node.js 22.17 or newer, pnpm 10, and Docker Compose v2. The screenshots and walkthrough use [revision ed40270](https://github.com/Maull09/ai-ecommerce-platform/tree/ed4027062591e526784f3582edc8f179f292292b). For an exact reproduction, use the following commands in a fresh checkout.
 
 ```sh
+git clone https://github.com/Maull09/ai-ecommerce-platform.git
+cd ai-ecommerce-platform
+git switch --detach ed4027062591e526784f3582edc8f179f292292b
+
 pnpm install --frozen-lockfile
 pnpm run setup
 docker compose up -d --wait db mail ollama
 docker compose exec ollama ollama pull qwen3:1.7b
-pnpm db
+pnpm db:demo
 pnpm dev
 ```
 
-Open [the shop](http://127.0.0.1:3100). Use the exact loopback address for session and origin checks. Inspect receipts in [Mailpit](http://127.0.0.1:58025). Sign in to [staff tools](http://127.0.0.1:3100/staff) with the generated `STAFF_KEY` in the local `.env`. Ctrl+C stops the application processes. `docker compose stop` stops infrastructure and retains data.
+Setup creates a local `.env` with generated keys and preserves an existing file. The first run downloads dependencies, container images, and model weights. Use `pnpm db` for the catalog alone. `pnpm db:demo` also adds 12 fictional shoppers, 13 historical orders, saved addresses, reviews, and staff requests. Re-running the demo seed preserves later edits.
 
-If pnpm is missing from PATH, install the workspace with `npm exec --yes --package=pnpm@10.30.3 -- pnpm install --frozen-lockfile`. The root scripts also run through npm, including `npm run setup`, `npm run db`, and `npm run dev`.
-
-The app processes use ports 3100–3103. Compose publishes PostgreSQL on 55432, Ollama on 11435, and SMTP on 51025. The web server proxies browser requests to the local backends. Inference runs locally. Model speed and tool selection depend on the model and available memory. Set `OLLAMA_MODEL` in `.env` to try another downloaded tool-capable model.
-
-## Shop with an account
-
-The local catalog contains 23 gear models and 49 purchasable variants. Each model has a bundled photo, so browsing works offline after setup.
-
-To populate a development database with shopping activity, run `pnpm db:demo` or `npm run db:demo`. This also loads the catalog. It adds 12 fictional shoppers, 13 historical orders, saved addresses and bags, product reviews, questions, and staff handoffs. The sample history loads once. Running the command again preserves edits, balances, and fulfillment progress.
-
-Open **Account** and sign in with the local demo password `Fieldwork-Demo-Only`. These accounts are created only by the demo command.
-
-| Demo account | What to try |
+| Open locally | How to use it |
 | --- | --- |
-| `mira@fieldwork.example.test` | Switch between two saved addresses, compare three order timelines, or apply earned points to the items in the bag. |
-| `bayu@fieldwork.example.test` | Track a shipped order for trekking poles and a compass. |
-| `nia@fieldwork.example.test` | Try email verification in Mailpit or place a first order from a saved bag. |
-| `dimas@fieldwork.example.test` | View a collected hammock order and follow up on an open staff conversation. |
+| [Storefront](http://127.0.0.1:3100) | Browse as a guest or sign in at [Account](http://127.0.0.1:3100/account). Use the exact loopback address for cookie and origin checks. |
+| [Staff workspace](http://127.0.0.1:3100/staff) | Use the generated `STAFF_KEY` from your local `.env` for the bootstrap manager. Create named staff logins in the workspace. |
+| [Mailpit](http://127.0.0.1:58025) | Inspect receipts, tracking notices, verification links, password resets, and restock alerts. |
 
-Choose **Account** to register with an email and password on the local server. Signing in carries items from the guest bag into the account bag. Account orders, saved delivery addresses, and chat history are available when signing in from another browser. Select **Use for checkout** beside a saved address to fill the bag's delivery form.
+The demo customer password is `Fieldwork-Demo-Only`. Sign in as `mira@fieldwork.example.test` to explore orders, two saved addresses, and points. Try `bayu@fieldwork.example.test` for a shipped order, `nia@fieldwork.example.test` for email verification, or `dimas@fieldwork.example.test` for a collected order and staff conversation.
 
-Use **Filters** to narrow gear by capacity, laptop fit, waterproof shell, and stock. Choose **Compare variant** on up to three items in the catalog or product details. Pack details include sizing instructions and sample torso measurements. Recently viewed gear stays in the current tab. A paid or shipped account order unlocks one editable review per product. **Buy again** adds available lines at current prices for a new checkout.
+**Optional semantic search.** Run `docker compose exec ollama ollama pull all-minilm`, then enable **Search by intended use** in the catalog filters. The first search builds missing catalog embeddings and caches them in PostgreSQL. Keyword search works independently of Ollama. To try a different tool-capable chat model, download it and set `OLLAMA_MODEL` in `.env`.
 
-## Account, discovery, and fulfillment demos
+If pnpm is unavailable on PATH, use `npm exec --yes --package=pnpm@10.30.3 -- pnpm install --frozen-lockfile`. The root scripts also run through npm. Press Ctrl+C to stop the application processes, then run `docker compose stop` to stop infrastructure while retaining the database and model volumes.
 
-- Open **Account → Account security** to verify your email, change your password, or sign out another browser. Registration and password recovery send single-use links to Mailpit. Reset links last 20 minutes and signing in again is required after a reset. Edit saved addresses to give one a label or make it the checkout default.
-- Open a category directly at `/category/Packs`. In Ridgeline Rolltop details, select a variant, copy its link, or zoom in on the pack interior, strap, and sleeve. Questions and staff answers follow the selected SKU. Chat includes a separate, editable handoff preview for the staff queue.
-- For semantic search, run `docker compose exec ollama ollama pull all-minilm` once. Turn on **Search by intended use** and try “carrying a laptop on a rainy commute” with a $100 budget. Ollama computes embeddings locally. PostgreSQL caches catalog vectors by model and product description. The first search indexes missing descriptions. Keyword search and spelling suggestions also work with Ollama stopped.
-- Apply `TRAIL10` at checkout for 10% off merchandise. Accounts earn one point per whole dollar of merchandise paid after discounts and redemption. Each point is worth one cent on a future order. Checkout reserves redeemed points. Declined or expired payments return them. Staff can issue a full simulated refund, which restores redeemed points and reverses earnings.
-- Choose a delivery zone or free pickup from either local demo counter. Estimates use calendar days. A cart containing a preorder ships or becomes ready for pickup after the latest release date. The seeded 32 L Switchback has a limited allocation and a release 30 days after first seeding. Staff can set release dates on other variants.
-- In **Staff workspace**, reply to product questions and chat handoffs, mark shipments delivered, or mark pickup orders ready and then collected. Ready orders send a pickup email. Order history and private tracking pages show recorded status changes. Earlier orders retain their original placement time and current status.
+## Architecture
 
-## Wishlists, gifts, and store operations
+| Component | Technology and responsibility | Local port |
+| --- | --- | --- |
+| Storefront and staff workspace | Next.js, React, and TypeScript. The web server proxies browser requests to the backends. | 3100 |
+| Commerce API and MCP server | Fastify and the MCP SDK. HTTP routes and shopper-scoped tools call the same commerce modules. | 3101 |
+| Chat host | Node.js MCP client that sends prompts to Ollama, executes tool calls, and streams replies. | 3102 |
+| Payment simulator | Records test decisions and sends signed payment events to commerce. | 3103 |
+| Database and worker | PostgreSQL 16 stores commerce records. A separate Node.js worker reconciles payment attempts and retries email jobs. | 55432 for PostgreSQL |
+| Model and inbox | Ollama runs the chat and embedding models. Mailpit captures development email. | 11435 for Ollama, 51025 for SMTP, 58025 for the inbox |
 
-Choose **Shop gear bundles** below the catalog to add every component to the bag together. On a product page, save a specific variant to your account wishlist. Out-of-stock variants offer a one-time restock email through Mailpit. Open **Account → Wishlist** to manage alerts or create and revoke a read-only link.
+A **cart version** protects concurrent edits from overwriting one another. A **ten-minute quote** gives the shopper a total to review. At checkout, commerce rechecks prices, locks the relevant variants in a consistent order, and reserves the full order in a single database transaction. A decline releases the reserved inventory. The payment handler can receive the same signed event twice and still apply its effect once. The worker retries email separately so a mail failure does not undo a paid order.
 
-At checkout, gift wrapping adds $4 per order and accepts a message. Staff see a price-free gift slip. On migration, Trailhead receives half the existing available units rounded down and Downtown receives the rest. Staff can edit this initial demo allocation per SKU. Pickup reserves from the chosen counter and shipped orders use one location with enough stock for the complete bag. Declines and eligible refunds return the units to their original location.
+### Repository map
 
-Use the local staff key for the bootstrap manager, then create named catalog, fulfillment, or manager logins in **Staff accounts**. Catalog staff edit products, prices, promotions, and stock. Fulfillment staff search order references, change shipment status, and assign orders and support tickets in **Work queue**. Managers can perform both roles, change individual roles, and search audit history. A role change revokes that member’s active sessions. Earlier catalog log entries show the values recorded at the time. Open **Order support** on an order to message staff and read their replies.
-
-## Try the purchase journey
-
-1. Open **Ask the field guide** and ask “Find a waterproof pack under $100.” Then ask “Add one blue 20 L Ridgeline Rolltop to my bag.” Chat and storefront share the bag.
-2. Choose **View bag and checkout**, enter fictional delivery details, and review the total. This demo uses USD, a 5% merchandise tax, $5 standard shipping waived at $75, or $12 express shipping.
-3. In the payment simulator choose approve, decline, or an eight-second delay. Check the receipt and its private tracking link in Mailpit.
-4. In staff tools mark a paid order shipped. Open its tracking link again or ask the field guide about the order.
-
-## Verify and measure
-
-```sh
-pnpm typecheck
-pnpm test
-pnpm build
-pnpm e2e
-node tests/live/shopping.mjs
+```text
+apps/web/               Storefront, account, chat UI, and staff workspace
+apps/api/               HTTP endpoints and shopper-scoped MCP server
+apps/chat/              Ollama conversation loop and MCP client
+apps/worker/            Payment reconciliation and email delivery
+packages/commerce/      Catalog, cart, pricing, checkout, and order rules
+packages/db/            PostgreSQL migrations and catalog seed
+dev/payment-simulator/  Local payment service
+scripts/                Setup, demo shoppers, and benchmark orchestration
+tests/                  Integration, browser, live-model, and load scenarios
+docs/                   Architecture, measurements, and product screenshots
 ```
 
-Integration tests create and remove a uniquely named schema inside the configured development database. They race 100 shoppers for one unit, replay payment notifications, and exercise repricing and order ownership. Browser tests require the running local stack and Chrome. Set `PLAYWRIGHT_CHANNEL=msedge` to use Edge. Browser purchases consume seeded inventory and create test receipts.
+## Tests and scale experiments
 
-The live shopping check uses the configured Ollama model, executes actual MCP tools, and approves one simulated order with fictional delivery details. It saves tool choices, token counts, timing, and the result in `.local/live-model.json`. Browser automation uses a separate deterministic model fixture to test the same transport independently of model quality.
+The design exercise assumes **one million monthly active shoppers**. To study that workload locally, catalog reads, chat inference, and checkout contention are measured separately. In one recorded catalog run, k6 completed **27,780 requests in 60 seconds** against a dataset with 100,000 synthetic variants. At 463 requests per second, p95 latency was 6.93 ms, with zero HTTP failures or missed iterations. The longer 250/s run missed 230 scheduled iterations. The architecture notes give the hardware, workload mix, thresholds, and separate live-model timings. [Read the measurements and flow diagrams](docs/ARCHITECTURE.md)
 
-Run the catalog load scenario against the local API with a native k6 binary using `k6 run -e BASE_URL=http://127.0.0.1:3101 tests/load/catalog.js`. On Docker Desktop use `docker compose --profile load run --rm k6` for the browser-facing endpoint. Set `RATE` and `DURATION` with k6's `-e` options for native runs. Record dataset size, hardware, latency percentiles, throughput, and failures with each run. The million-monthly-shopper model and proposed experiments are in [the architecture](docs/ARCHITECTURE.md).
+| Check | Command | What it exercises |
+| --- | --- | --- |
+| Types and build | `pnpm typecheck` and `pnpm build` | TypeScript and the Next.js production build. |
+| Commerce integration | `pnpm test` | An isolated schema in the configured database. Tests include 100 shoppers racing for one unit, quote repricing, order ownership, and replayed payment notifications. |
+| Browser journeys | `pnpm e2e` | Real pages against the running stack, including chat with a deterministic model fixture. Requires Chrome, or set `PLAYWRIGHT_CHANNEL=msedge` for Edge. Purchases consume demo inventory. |
+| Live AI purchase | `node tests/live/shopping.mjs` | Runs the configured Ollama model, calls MCP tools, approves a simulated payment, and writes timings and tool choices to `.local/live-model.json`. |
+| Catalog smoke load | `docker compose --profile load run --rm k6` | Exercises the running storefront endpoint using k6. For a native k6 run, use `k6 run -e BASE_URL=http://127.0.0.1:3101 tests/load/catalog.js`. |
+| Isolated catalog benchmark | `node scripts/benchmark.mjs` | Creates a temporary schema, seeds 100,000 synthetic variants, and runs a ramp and soak on port 3111. The default hold is 30 minutes. Set `BENCH_HOLD=60s` for a shorter run. |
 
-Run `node scripts/benchmark.mjs` for an isolated ramp and soak test. It creates a temporary schema with 100,000 synthetic variants, starts a dedicated API on port 3111, runs the five catalog workloads through k6, and saves the machine details and results under `.local/`. Set `BENCH_HOLD=60s` for a short repeat. The default hold is 30 minutes.
-
-For a larger catalog, use a dedicated benchmark database, run the migration, then run `pnpm exec tsx tests/load/seed.ts 100000`. To benchmark the actual chat host and MCP transport with repeatable model latency, start `node tests/load/ollama-fixture.mjs`, set `OLLAMA_URL=http://127.0.0.1:11436` for that development session, restart the chat host, and run `k6 run tests/load/chat.js`. Restore the Ollama URL to use the real model.
-
-For local Grafana charts, run `docker compose --profile observe up -d observe`, then `docker compose --profile load run --rm k6 run -o opentelemetry /suite/catalog.js`. Grafana is at [localhost port 53000](http://127.0.0.1:53000). [k6 OpenTelemetry output](https://grafana.com/docs/k6/latest/results-output/real-time/opentelemetry/)
-
-## Data and recovery
-
-`packages/commerce` owns stock, totals and order transitions. A cart version guards concurrent edits. Quotes expire in ten minutes. Checkout locks variant rows in SKU order, saves the order snapshot, and reserves all lines in one transaction. The payment simulator stores each decision before sending its signed event. A pending order can reopen the same test session after a timeout. The worker reconciles expired or delayed attempts and retries email delivery. SMTP delivery is at least once across crashes. A stable message ID identifies repeat deliveries.
-
-`apps/api/src/mcp` exposes shopper-scoped search, bag, quote, and status tools. Chat never receives the payment approval credential. API and worker use the same PostgreSQL instance, and local image uploads persist under `.local/uploads`.
+For repeatable chat load, start `node tests/load/ollama-fixture.mjs`, set `OLLAMA_URL=http://127.0.0.1:11436` for the chat process, restart it, and run `k6 run tests/load/chat.js`. Restore the configured Ollama URL afterward. For local Grafana charts, start `docker compose --profile observe up -d observe`, then run `docker compose --profile load run --rm k6 run -o opentelemetry /suite/catalog.js`. [Open local Grafana](http://127.0.0.1:53000)
