@@ -108,11 +108,12 @@ export async function cart(guest: string) {
     const customer = await guestRow(db, guest);
     const profile = (
       await db.query(
-        "SELECT c.email,c.points,a.address FROM customers c LEFT JOIN customer_addresses a ON a.shopper=c.shopper AND a.is_default WHERE c.shopper=$1",
+        "SELECT c.email,coalesce(c.display_name,split_part(c.email,'@',1)) AS profile_name,c.points,a.address FROM customers c LEFT JOIN customer_addresses a ON a.shopper=c.shopper AND a.is_default WHERE c.shopper=$1",
         [guest],
       )
     ).rows[0];
     return {
+      profileName: profile?.profile_name ?? null,
       points: profile?.points ?? 0,
       defaultDelivery: profile?.address
         ? {

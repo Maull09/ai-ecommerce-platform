@@ -3,7 +3,7 @@
 | Done | Feature | Desc | Note |
 | :---: | --- | --- | --- |
 | ☑ | Customer registration and login | Create a local account with email and password, sign in, or sign out. | Signing in carries items from the guest bag into the account bag. |
-| ☑ | Customer accounts | Access past orders and saved delivery addresses after signing in. | Visit `/account` for history across devices. |
+| ☑ | Customer accounts | Access past orders and saved delivery addresses after signing in. | Set or edit the profile name shown in the store header from `/account`. |
 | ☑ | Catalog browsing | Browse by category, search by keyword, or set a maximum price. | Load more results with the current filters. |
 | ☑ | Variant details | View the size, color, and specifications of a selected variant. | Price and available quantity are shown for that variant. |
 | ☑ | Product attribute filters | Filter by capacity, waterproofing, laptop fit, or stock availability. | Extends the current category and price filters. |

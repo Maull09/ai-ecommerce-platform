@@ -28,6 +28,7 @@ export type Product = {
 };
 export type Line = Product & { quantity: number };
 export type Cart = {
+  profileName?: string | null;
   items: Line[];
   version: number;
   points?: number;

@@ -39,7 +39,10 @@ test("filter, sort, compare two pack sizes and revisit gear on mobile", async ({
   await expect(
     product.getByRole("heading", { name: "Ridgeline Rolltop" }),
   ).toBeVisible();
-  await product.getByText("Size and fit guide").click();
+  await expect(
+    product.getByRole("heading", { name: "Size and fit guide" }),
+  ).toBeVisible();
+  await expect(product.getByText(/Torso 40–48 cm/).first()).toBeVisible();
   await expect(product).toContainText("40–48 cm");
   await product
     .getByRole("button", { name: "Compare variant", exact: true })
@@ -79,15 +82,23 @@ test("a customer saves an address, purchases, reviews and buys again from anothe
     password = "local-test-walking";
   await page.goto("/");
   await page.getByRole("button", { name: "Add Ember Camp Mug to bag" }).click();
-  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await page.getByRole("link", { name: /^Account(?:,|$)/ }).click();
   await expect(page).toHaveURL(/\/account$/);
   let panel = page.getByRole("main");
   await panel.getByRole("button", { name: "Create an account" }).click();
   await panel.getByLabel("Email", { exact: true }).fill(email);
+  await panel.getByLabel("Profile name (optional)").fill("Mira");
   await panel.getByLabel("Password").fill(password);
   await panel
     .getByRole("button", { name: "Create account", exact: true })
     .click();
+  await expect(page.getByRole("link", { name: "Account, Mira" })).toBeVisible();
+  await panel.getByText("Edit profile name").click();
+  await panel.getByLabel("Profile name", { exact: true }).fill("Mira Trail");
+  await panel.getByRole("button", { name: "Save profile name" }).click();
+  await expect(
+    page.getByRole("link", { name: "Account, Mira Trail" }),
+  ).toBeVisible();
   await panel.getByLabel("New delivery address").fill("18 Valley Road");
   await panel.getByRole("button", { name: "Save address" }).click();
   await panel.getByRole("button", { name: "Use for checkout" }).click();
@@ -104,11 +115,14 @@ test("a customer saves an address, purchases, reviews and buys again from anothe
   try {
     const next = await device.newPage();
     await next.goto("/");
-    await next.getByRole("link", { name: "Account", exact: true }).click();
+    await next.getByRole("link", { name: /^Account(?:,|$)/ }).click();
     panel = next.getByRole("main");
     await panel.getByLabel("Email", { exact: true }).fill(email);
     await panel.getByLabel("Password").fill(password);
     await panel.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(
+      next.getByRole("link", { name: "Account, Mira Trail" }),
+    ).toBeVisible();
     await expect(panel).toContainText("18 Valley Road");
     await panel.getByRole("button", { name: "Buy again" }).click();
     await expect(panel.getByRole("status")).toContainText("ember-cream-350");
@@ -127,7 +141,7 @@ test("a customer saves an address, purchases, reviews and buys again from anothe
       "Fits in my trail kitchen.",
     );
     await next.keyboard.press("Escape");
-    await next.getByRole("link", { name: "Account", exact: true }).click();
+    await next.getByRole("link", { name: /^Account(?:,|$)/ }).click();
     await panel.getByRole("button", { name: "Sign out" }).click();
     await expect(
       panel.getByRole("button", { name: "Sign in", exact: true }),

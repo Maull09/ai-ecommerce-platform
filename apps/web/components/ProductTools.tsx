@@ -94,10 +94,8 @@ export function FitGuide({ items }: { items: Product[] }) {
   if (!items.length) return null;
   const torso = items.some((v) => v.torso_min_cm != null);
   return (
-    <details className="gear-section">
-      <summary>
-        {torso ? "Size and fit guide" : "Variant specifications"}
-      </summary>
+    <>
+      <h2>{torso ? "Size and fit guide" : "Variant specifications"}</h2>
       {torso && (
         <p>
           Measure from the bony bump at the base of your neck down your spine to
@@ -105,7 +103,7 @@ export function FitGuide({ items }: { items: Product[] }) {
           pack below.
         </p>
       )}
-      <ul>
+      <ul className="variant-guide">
         {items.map((v) => (
           <li key={v.sku}>
             <strong>
@@ -121,7 +119,7 @@ export function FitGuide({ items }: { items: Product[] }) {
           </li>
         ))}
       </ul>
-    </details>
+    </>
   );
 }
 type Reviews = {

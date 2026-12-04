@@ -93,68 +93,71 @@ export function Bag({
     session?.access &&
     orders.find((o) => o.id === session.id)?.status === "pending";
   return (
-    <section className="bag">
-      {!standalone && <h3>Your bag</h3>}
-      {!bag.items.length && <p className="muted">Your bag is empty.</p>}
-      {[false, true].map((upcoming) => (
-        <div key={String(upcoming)}>
-          {upcoming && bag.items.some(preorder) && (
-            <>
-              <h4>Preorders</h4>
-              <p>
-                Pay at checkout. An order with preorder items is fulfilled
-                together after release.
-              </p>
-            </>
-          )}
-          {bag.items
-            .filter((p) => preorder(p) === upcoming)
-            .map((p) => (
-              <div className="bagline" key={p.sku}>
-                <img src={p.image} alt="" />
-                <div>
-                  <strong>{p.name}</strong>
-                  {upcoming && (
+    <section className={standalone ? "bag bag-page" : "bag"}>
+      <div className="bag-items">
+        {standalone && <h2>Items in your bag</h2>}
+        {!standalone && <h3>Your bag</h3>}
+        {!bag.items.length && <p className="muted">Your bag is empty.</p>}
+        {[false, true].map((upcoming) => (
+          <div key={String(upcoming)}>
+            {upcoming && bag.items.some(preorder) && (
+              <>
+                <h4>Preorders</h4>
+                <p>
+                  Pay at checkout. An order with preorder items is fulfilled
+                  together after release.
+                </p>
+              </>
+            )}
+            {bag.items
+              .filter((p) => preorder(p) === upcoming)
+              .map((p) => (
+                <div className="bagline" key={p.sku}>
+                  <img src={p.image} alt="" />
+                  <div>
+                    <strong>{p.name}</strong>
+                    {upcoming && (
+                      <small>
+                        Expected release {p.release_date?.slice(0, 10)}
+                      </small>
+                    )}
                     <small>
-                      Expected release {p.release_date?.slice(0, 10)}
+                      {p.color} · {p.specs.split(" · ")[0]}
                     </small>
-                  )}
-                  <small>
-                    {p.color} · {p.specs.split(" · ")[0]}
-                  </small>
-                  <div className="stepper">
-                    <button
-                      aria-label={"Remove one " + p.name}
-                      disabled={busy}
-                      onClick={() =>
-                        run(async () => {
-                          setQuote(null);
-                          await change(p, p.quantity - 1);
-                        })
-                      }
-                    >
-                      <Minus size={14} />
-                    </button>
-                    {p.quantity}
-                    <button
-                      aria-label={"Add one " + p.name}
-                      disabled={busy}
-                      onClick={() =>
-                        run(async () => {
-                          setQuote(null);
-                          await change(p, p.quantity + 1);
-                        })
-                      }
-                    >
-                      <Plus size={14} />
-                    </button>
+                    <div className="stepper">
+                      <button
+                        aria-label={"Remove one " + p.name}
+                        disabled={busy}
+                        onClick={() =>
+                          run(async () => {
+                            setQuote(null);
+                            await change(p, p.quantity - 1);
+                          })
+                        }
+                      >
+                        <Minus size={14} />
+                      </button>
+                      {p.quantity}
+                      <button
+                        aria-label={"Add one " + p.name}
+                        disabled={busy}
+                        onClick={() =>
+                          run(async () => {
+                            setQuote(null);
+                            await change(p, p.quantity + 1);
+                          })
+                        }
+                      >
+                        <Plus size={14} />
+                      </button>
+                    </div>
                   </div>
+                  <b>{money(p.quantity * p.cents)}</b>
                 </div>
-                <b>{money(p.quantity * p.cents)}</b>
-              </div>
-            ))}
-        </div>
-      ))}
+              ))}
+          </div>
+        ))}
+      </div>
       {bag.items.length > 0 && (
         <form
           className="form"
@@ -169,6 +172,7 @@ export function Bag({
             });
           }}
         >
+          {standalone && <h2>Delivery &amp; checkout</h2>}
           <label>
             Email
             <input
@@ -372,7 +376,7 @@ export function Bag({
       {error && <p role="alert">{error}</p>}
       {orders.length > 0 && (
         <>
-          <h3>Recent orders</h3>
+          <h3 className="recent-orders-heading">Recent orders</h3>
           {orders.map((o) => (
             <div className="order" key={o.id}>
               <strong>{o.summary.items.map((i) => i.name).join(", ")}</strong>
