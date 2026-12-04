@@ -1,3 +1,4 @@
+import { Headphones, ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, problem } from "./client";
 import { ActionForm } from "./ActionForm";
@@ -37,17 +38,8 @@ export function ConversationTools({
       current = false;
     };
   }, [path]);
-  return (
-    <details
-      className="gear-section"
-      onToggle={(e) => {
-        if (e.currentTarget.open)
-          void load().catch((e) => setError(problem(e)));
-      }}
-    >
-      <summary>
-        {handoff ? "Contact store staff" : "Product questions and answers"}
-      </summary>
+  const fields = (
+    <>
       {rows.map((r) => (
         <blockquote key={r.id}>
           <p>{r.question ?? r.excerpt}</p>
@@ -79,6 +71,28 @@ export function ConversationTools({
           />
         </label>
       </ActionForm>
+    </>
+  );
+  if (!handoff)
+    return (
+      <>
+        <h2>Product questions and answers</h2>
+        {fields}
+      </>
+    );
+  return (
+    <details
+      className="gear-section"
+      onToggle={(e) => {
+        if (e.currentTarget.open)
+          void load().catch((e) => setError(problem(e)));
+      }}
+    >
+      <summary>
+        <Headphones size={16} aria-hidden="true" /> Contact store staff{" "}
+        <ChevronDown className="support-chevron" size={14} aria-hidden="true" />
+      </summary>
+      {fields}
     </details>
   );
 }

@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { Timeline } from "../../../components/Timeline";
 import { money, type Order } from "../../../components/client";
 export const dynamic = "force-dynamic";
@@ -14,7 +15,9 @@ export default async function Track({
   const order: Order | null = res?.ok ? await res.json() : null;
   return (
     <main className="tracking">
-      <a href="/">← Fieldwork Supply</a>
+      <a href="/" className="back-link">
+        <ArrowLeft size={16} aria-hidden="true" /> Fieldwork Supply
+      </a>
       <h1>Order tracking</h1>
       {order ? (
         <>

@@ -22,7 +22,7 @@ export function ProductPrice({ p }: { p: Product }) {
     </span>
   );
 }
-function FlashClock({ end }: { end: string }) {
+export function FlashClock({ end }: { end: string }) {
   const [seconds, setSeconds] = useState<number | null>(null);
   useEffect(() => {
     const tick = () =>
@@ -56,7 +56,6 @@ type Props = {
   add: () => void;
   buy: () => void;
   compare: ReactNode;
-  compareActions: ReactNode;
 };
 export function ProductDetail({
   product: p,
@@ -66,14 +65,13 @@ export function ProductDetail({
   add,
   buy,
   compare,
-  compareActions,
 }: Props) {
   const specs = p.specs.split(" · ");
   const singleColor = variants.every((v) => v.color === p.color);
   return (
     <main className="product-page">
       <nav className="breadcrumbs" aria-label="Breadcrumb">
-        <a href="/#catalog">
+        <a className="back-link" href="/#catalog">
           <ArrowLeft size={15} /> Shop gear
         </a>
         <span>/</span>
@@ -131,9 +129,6 @@ export function ProductDetail({
             <SaveVariant key={p.sku} product={p} />
             {compare}
           </div>
-          {compareActions && (
-            <div className="compare-actions">{compareActions}</div>
-          )}
           <div className="purchase-stock">
             <details className="gear-section store-stock">
               <summary>
@@ -154,9 +149,14 @@ export function ProductDetail({
         </section>
       </div>
       <div className="detail-sections">
+        {p.description && (
+          <section className="detail-block">
+            <h2>Description</h2>
+            <p>{p.description}</p>
+          </section>
+        )}
         <section className="detail-block">
-          <h2>Description &amp; specifications</h2>
-          {p.description && <p>{p.description}</p>}
+          <h2>Specifications</h2>
           <dl className="spec-list">
             <div>
               <dt>Variant</dt>
@@ -172,14 +172,12 @@ export function ProductDetail({
                 <dd>{specs.slice(1).join(" · ")}</dd>
               </div>
             )}
-            <div>
-              <dt>Item code</dt>
-              <dd>{p.sku}</dd>
-            </div>
           </dl>
         </section>
-        <section className="detail-block product-info">
+        <section className="detail-block">
           <FitGuide items={variants} />
+        </section>
+        <section className="detail-block">
           <ConversationTools key={p.sku} sku={p.sku} />
         </section>
         <ProductReviews key={p.product_code} code={p.product_code} />

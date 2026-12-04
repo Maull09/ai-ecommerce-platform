@@ -36,6 +36,9 @@ export function Bag({
   );
   const delivery = bag.delivery ?? bag.defaultDelivery;
   const [gift, setGift] = useState(bag.delivery?.gift ?? false);
+  const [giftMessage, setGiftMessage] = useState(
+    bag.delivery?.giftMessage ?? "",
+  );
   const [zone, setZone] = useState(bag.delivery?.zone ?? "local");
   const release = bag.items
     .map((i) => i.release_date?.slice(0, 10) ?? "")
@@ -58,16 +61,21 @@ export function Bag({
     [busy, setBusy] = useState(false);
   const refresh = async () => setOrders(await api<Order[]>("/shop/orders"));
   useEffect(() => {
-    void refresh().catch((e) => setError(problem(e)));
-  }, [bag.version]);
+    if (standalone || session?.id)
+      void refresh().catch((e) => setError(problem(e)));
+  }, [bag.version, standalone, session?.id]);
+  const currentOrder = orders.find((o) => o.id === session?.id);
+  const awaitingPayment = standalone
+    ? orders.some((o) => o.status === "pending")
+    : currentOrder?.status === "pending";
   useEffect(() => {
-    if (!orders.some((o) => o.status === "pending")) return;
+    if (!awaitingPayment) return;
     const t = setInterval(
       () => void refresh().catch((e) => setError(problem(e))),
       2000,
     );
     return () => clearInterval(t);
-  }, [orders]);
+  }, [awaitingPayment]);
   const run = async (f: () => Promise<void>) => {
     setBusy(true);
     setError("");
@@ -86,72 +94,73 @@ export function Bag({
     await onUpdate();
     await refresh();
   }
-  const pending =
-    session?.access &&
-    orders.find((o) => o.id === session.id)?.status === "pending";
+  const pending = session?.access && currentOrder?.status === "pending";
   return (
-    <section className="bag">
-      {!standalone && <h3>Your bag</h3>}
-      {!bag.items.length && <p className="muted">Your bag is empty.</p>}
-      {[false, true].map((upcoming) => (
-        <div key={String(upcoming)}>
-          {upcoming && bag.items.some(preorder) && (
-            <>
-              <h4>Preorders</h4>
-              <p>
-                Pay at checkout. An order with preorder items is fulfilled
-                together after release.
-              </p>
-            </>
-          )}
-          {bag.items
-            .filter((p) => preorder(p) === upcoming)
-            .map((p) => (
-              <div className="bagline" key={p.sku}>
-                <img src={p.image} alt="" />
-                <div>
-                  <strong>{p.name}</strong>
-                  {upcoming && (
+    <section className={standalone ? "bag bag-page" : "bag"}>
+      <div className="bag-items">
+        {standalone && <h2>Items in your bag</h2>}
+        {!standalone && <h3>Your bag</h3>}
+        {!bag.items.length && <p className="muted">Your bag is empty.</p>}
+        {[false, true].map((upcoming) => (
+          <div key={String(upcoming)}>
+            {upcoming && bag.items.some(preorder) && (
+              <>
+                <h4>Preorders</h4>
+                <p>
+                  Pay at checkout. An order with preorder items is fulfilled
+                  together after release.
+                </p>
+              </>
+            )}
+            {bag.items
+              .filter((p) => preorder(p) === upcoming)
+              .map((p) => (
+                <div className="bagline" key={p.sku}>
+                  <img src={p.image} alt="" />
+                  <div>
+                    <strong>{p.name}</strong>
+                    {upcoming && (
+                      <small>
+                        Expected release {p.release_date?.slice(0, 10)}
+                      </small>
+                    )}
                     <small>
-                      Expected release {p.release_date?.slice(0, 10)}
+                      {p.color} · {p.specs.split(" · ")[0]}
                     </small>
-                  )}
-                  <small>
-                    {p.color} · {p.specs.split(" · ")[0]}
-                  </small>
-                  <div className="stepper">
-                    <button
-                      aria-label={"Remove one " + p.name}
-                      disabled={busy}
-                      onClick={() =>
-                        run(async () => {
-                          setQuote(null);
-                          await change(p, p.quantity - 1);
-                        })
-                      }
-                    >
-                      <Minus size={14} />
-                    </button>
-                    {p.quantity}
-                    <button
-                      aria-label={"Add one " + p.name}
-                      disabled={busy}
-                      onClick={() =>
-                        run(async () => {
-                          setQuote(null);
-                          await change(p, p.quantity + 1);
-                        })
-                      }
-                    >
-                      <Plus size={14} />
-                    </button>
+                    <div className="stepper">
+                      <button
+                        aria-label={"Remove one " + p.name}
+                        disabled={busy}
+                        onClick={() =>
+                          run(async () => {
+                            setQuote(null);
+                            await change(p, p.quantity - 1);
+                          })
+                        }
+                      >
+                        <Minus size={14} />
+                      </button>
+                      {p.quantity}
+                      <button
+                        aria-label={"Add one " + p.name}
+                        disabled={busy}
+                        onClick={() =>
+                          run(async () => {
+                            setQuote(null);
+                            await change(p, p.quantity + 1);
+                          })
+                        }
+                      >
+                        <Plus size={14} />
+                      </button>
+                    </div>
                   </div>
+                  <b>{money(p.quantity * p.cents)}</b>
                 </div>
-                <b>{money(p.quantity * p.cents)}</b>
-              </div>
-            ))}
-        </div>
-      ))}
+              ))}
+          </div>
+        ))}
+      </div>
       {bag.items.length > 0 && (
         <form
           className="form"
@@ -166,6 +175,7 @@ export function Bag({
             });
           }}
         >
+          {standalone && <h2>Delivery &amp; checkout</h2>}
           <label>
             Email
             <input
@@ -227,26 +237,28 @@ export function Bag({
               </select>
             </label>
           )}
-          <label>
-            <span>
+          <div className="gift-option">
+            <label className="gift-toggle">
               <input
                 type="checkbox"
                 checked={gift}
                 onChange={(e) => setGift(e.target.checked)}
-              />{" "}
-              Gift wrapping · $4
-            </span>
-          </label>
-          {gift && (
-            <label>
-              Gift message (optional)
-              <textarea
-                name="giftMessage"
-                maxLength={400}
-                defaultValue={bag.delivery?.giftMessage}
               />
+              <span>Gift wrapping</span>
+              <strong>$4</strong>
             </label>
-          )}
+            {gift && (
+              <label>
+                Gift message (optional)
+                <textarea
+                  name="giftMessage"
+                  maxLength={400}
+                  value={giftMessage}
+                  onChange={(e) => setGiftMessage(e.target.value)}
+                />
+              </label>
+            )}
+          </div>
           <label>
             Promotion code
             <input
@@ -332,10 +344,7 @@ export function Bag({
         <div className="review">
           <h3>Test payment</h3>
           <p>
-            Amount{" "}
-            <b>
-              {money(orders.find((o) => o.id === session!.id)!.summary.total)}
-            </b>
+            Amount <b>{money(currentOrder!.summary.total)}</b>
           </p>
           <div className="actions">
             {(["approve", "decline", "delay"] as const).map((action) => (
@@ -349,7 +358,7 @@ export function Bag({
                       action,
                       access: session!.access,
                     });
-                    setSession(null);
+                    setSession({ ...session!, access: undefined });
                     await refresh();
                   })
                 }
@@ -365,15 +374,42 @@ export function Bag({
         </div>
       )}
       {error && <p role="alert">{error}</p>}
-      {orders.length > 0 && (
+      {!standalone && currentOrder && !pending && (
+        <div className="checkout-receipt" role="status">
+          <strong>Order #{currentOrder.id.slice(0, 8)}</strong>
+          <span>
+            {currentOrder.status} · {money(currentOrder.summary.total)}
+          </span>
+          <a href="/bag">View order details</a>
+        </div>
+      )}
+      {standalone && orders.length > 0 && (
         <>
-          <h3>Recent orders</h3>
+          <h3 className="recent-orders-heading">Recent orders</h3>
           {orders.map((o) => (
             <div className="order" key={o.id}>
-              <strong>{o.summary.items.map((i) => i.name).join(", ")}</strong>
-              <small>
-                {o.id.slice(0, 8)} · {money(o.summary.total)} · {o.status}
-              </small>
+              <div className="order-heading">
+                <strong>Order #{o.id.slice(0, 8)}</strong>
+                <span>
+                  {o.status} · {money(o.summary.total)}
+                </span>
+              </div>
+              <ul className="order-products">
+                {o.summary.items.map((i) => (
+                  <li key={i.sku}>
+                    <div>
+                      <strong>{i.name}</strong>
+                      <small>
+                        {[i.color, i.specs?.split(" · ")[0]]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </div>
+                    <span>Qty {i.quantity}</span>
+                    <b>{money(i.quantity * i.cents)}</b>
+                  </li>
+                ))}
+              </ul>
               <BuyAgain
                 order={o}
                 bag={bag}
@@ -382,8 +418,10 @@ export function Bag({
                   await onUpdate();
                 }}
               />
-              <Timeline order={o} />
-              <OrderSupport id={o.id} />
+              <div className="order-services">
+                <Timeline order={o} card />
+                <OrderSupport id={o.id} card />
+              </div>
               {o.tracking && (
                 <small>
                   {o.carrier} · {o.tracking}

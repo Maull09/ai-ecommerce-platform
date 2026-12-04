@@ -29,7 +29,7 @@ test("full catalog photos, a shared wishlist, a bundle and a gift quote", async 
   await page.getByRole("button", { name: "Save to wishlist" }).click();
   await expect(page.getByText("Saved to your account wishlist.")).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Account", exact: true }).click();
+  await page.getByRole("link", { name: /^Account(?:,|$)/ }).click();
   await page.getByText("Wishlist (1)", { exact: true }).click();
   await page.getByRole("button", { name: "Create read-only link" }).click();
   const link = await page.getByLabel("Read-only wishlist link").inputValue();
@@ -65,12 +65,24 @@ test("full catalog photos, a shared wishlist, a bundle and a gift quote", async 
     .fill("For your next campout.");
   await page.getByRole("button", { name: "Review total" }).click();
   await expect(page.locator(".review")).toContainText("Gift wrapping $4");
+  await page.getByLabel(/Gift wrapping/).uncheck();
+  await expect(page.getByLabel("Gift message (optional)")).toHaveCount(0);
+  await page.getByRole("button", { name: "Review total" }).click();
+  await expect(page.locator(".review")).not.toContainText("Gift wrapping");
+  await page.getByText("Gift wrapping", { exact: true }).click();
+  await expect(page.getByLabel("Gift message (optional)")).toHaveValue(
+    "For your next campout.",
+  );
+  await page.getByRole("button", { name: "Review total" }).click();
   await expect(page.locator(".review")).toContainText("For your next campout.");
   await page.getByRole("button", { name: "Continue to payment" }).click();
   await page.getByRole("button", { name: "Approve payment" }).click();
   await expect(page.locator(".order").first()).toContainText("paid");
   const [order] = await (await page.request.get("/shop/orders")).json();
-  await page.getByText("Order support", { exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Order support" }),
+  ).toBeVisible();
+  await expect(page.locator(".order-products li").first()).toContainText("Qty");
   await page
     .getByLabel("Message about this order")
     .fill("Can you confirm that a gift slip is included?");
@@ -84,6 +96,10 @@ test("full catalog photos, a shared wishlist, a bundle and a gift quote", async 
   await staff.goto("/staff");
   await staff.getByLabel("Local staff key").fill(process.env.STAFF_KEY!);
   await staff.getByRole("button", { name: "Sign in", exact: true }).click();
+  await staff
+    .getByRole("navigation", { name: "Staff navigation" })
+    .getByRole("button", { name: "Orders", exact: true })
+    .click();
   await staff.getByLabel("Order reference", { exact: true }).fill(order.id);
   await staff
     .getByRole("button", { name: "Search orders", exact: true })
@@ -113,4 +129,41 @@ test("full catalog photos, a shared wishlist, a bundle and a gift quote", async 
   await staff.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(staff.getByLabel("Local staff key")).toBeVisible();
   expect((await staff.request.get("/shop/staff/state")).status()).toBe(401);
+});
+
+test("individual catalog staff can sign in to their role workspace", async ({
+  page,
+}) => {
+  const login = "catalog-" + crypto.randomUUID().slice(0, 8);
+  const password = crypto.randomUUID();
+  const headers = { origin: "http://127.0.0.1:3100" };
+  expect(
+    (
+      await page.request.post("/shop/staff/login", {
+        headers,
+        data: { password: process.env.STAFF_KEY },
+      })
+    ).ok(),
+  ).toBe(true);
+  expect(
+    (
+      await page.request.post("/shop/staff/accounts", {
+        headers,
+        data: { login, password, role: "catalog" },
+      })
+    ).ok(),
+  ).toBe(true);
+  await page.request.post("/shop/staff/logout", { headers, data: {} });
+  await page.goto("/staff");
+  await page.getByRole("radio", { name: "Staff account" }).check();
+  await page.getByLabel("Staff login").fill(login);
+  await page.getByLabel("Staff password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  const nav = page.getByRole("navigation", { name: "Staff navigation" });
+  await expect(nav).toBeVisible();
+  await expect(
+    nav.getByRole("button", { name: "Orders", exact: true }),
+  ).toHaveCount(0);
+  await nav.getByRole("button", { name: "Catalog", exact: true }).click();
+  await expect(page.locator(".inventory-row").first()).toBeVisible();
 });

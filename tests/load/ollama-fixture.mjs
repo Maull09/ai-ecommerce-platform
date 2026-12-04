@@ -46,7 +46,7 @@ createServer(async (req, res) => {
       role: "assistant",
       content: action.includes("add")
         ? "Check your bag for the selected pack."
-        : "The matching waterproof pack is listed below.",
+        : "**Waterproof picks**\n\n- Check the specifications below.",
     };
   await delay(Number(process.env.FIXTURE_DELAY_MS || 100));
   res

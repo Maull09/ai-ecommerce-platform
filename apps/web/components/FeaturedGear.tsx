@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, problem, type Product } from "./client";
 import { ProductCard } from "./ProductCard";
 
+import { FlashClock } from "./ProductDetail";
 type Picks = { deals: Product[]; popular: Product[] };
 export function FeaturedGear({ revision }: { revision: number }) {
   const [picks, setPicks] = useState<Picks | null>(null);
@@ -40,7 +41,7 @@ export function FeaturedGear({ revision }: { revision: number }) {
       {(["deals", "popular"] as const).map((key) => (
         <section key={key} id={key} className={"collection collection-" + key}>
           {key === "deals" ? (
-            <h1>Flash sales &amp; discounts</h1>
+            <h2>Flash sales &amp; discounts</h2>
           ) : (
             <h2>Popular gear</h2>
           )}
@@ -49,7 +50,12 @@ export function FeaturedGear({ revision }: { revision: number }) {
           ) : picks[key].length ? (
             <div className="featured-grid">
               {picks[key].map((p) => (
-                <ProductCard key={p.sku} product={p} />
+                <div key={p.sku}>
+                  <ProductCard product={p} />
+                  {key === "deals" && p.sale_kind === "flash" && p.sale_end && (
+                    <FlashClock end={p.sale_end} />
+                  )}
+                </div>
               ))}
             </div>
           ) : (

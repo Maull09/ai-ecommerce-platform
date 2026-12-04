@@ -52,8 +52,8 @@ test("verification and reset links arrive in the inbox and work in a fresh brows
 }) => {
   const email = "links-" + crypto.randomUUID() + "@example.test";
   await page.goto("/");
-  await page.getByRole("button", { name: "Account", exact: true }).click();
-  const panel = page.getByRole("dialog");
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  const panel = page.getByRole("main");
   await panel.getByRole("button", { name: "Create an account" }).click();
   await panel.getByRole("textbox", { name: "Email", exact: true }).fill(email);
   await panel.getByLabel("Password", { exact: true }).fill("old-local-pass");
@@ -71,7 +71,7 @@ test("verification and reset links arrive in the inbox and work in a fresh brows
     ).toBeVisible();
     await verification.goto("/");
     await verification
-      .getByRole("button", { name: "Account", exact: true })
+      .getByRole("link", { name: "Account", exact: true })
       .click();
     await verification.getByText("Forgot password?").click();
     await verification.getByLabel("Account email").fill(email);
@@ -104,7 +104,7 @@ test("a shared variant, gallery and category lead to a question and staff handof
   const question = "Does the sleeve close? " + crypto.randomUUID(),
     excerpt = "Please help choose a pack. " + crypto.randomUUID();
   await page.goto("/?product=ridgeline&variant=summit-large");
-  const panel = page.getByRole("dialog");
+  const panel = page.locator("#shopping-guide");
   await expect(page).toHaveURL(/\/products\/ridgeline\?variant=summit-large$/);
   await expect(
     page.locator(".variant-picks [aria-current=true]"),
@@ -114,7 +114,9 @@ test("a shared variant, gallery and category lead to a question and staff handof
     .click();
   await expect(page.getByAltText("Padded laptop sleeve")).toBeVisible();
   await page.getByRole("button", { name: "Zoom photo" }).click();
-  await page.getByText("Product questions and answers").click();
+  await expect(
+    page.getByRole("heading", { name: "Product questions and answers" }),
+  ).toBeVisible();
   await page.getByLabel("Question about this variant").fill(question);
   await page.getByRole("button", { name: "Ask a question" }).click();
   await expect(page.getByText(question)).toBeVisible();
@@ -123,9 +125,19 @@ test("a shared variant, gallery and category lead to a question and staff handof
     page.getByRole("heading", { name: "Packs", exact: true }),
   ).toBeVisible();
   await page.getByLabel("Category", { exact: true }).selectOption("All gear");
+  await page.getByLabel("Search gear").fill("dlta");
+  await expect(
+    page.getByRole("button", { name: "Did you mean delta?" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Closest products" }),
+  ).toContainText("Delta Camp Towel");
+  await expect(page.getByLabel("Search gear")).toHaveValue("dlta");
   await page.getByLabel("Search gear").fill("cantenn");
   await page.getByRole("button", { name: /Did you mean canteen/ }).click();
-  await expect(page.locator("#catalog article").first()).toContainText("Canteen");
+  await expect(page.locator("#catalog article").first()).toContainText(
+    "Canteen",
+  );
   await page.getByRole("button", { name: "Ask the field guide" }).click();
   await page.getByText("Contact store staff").click();
   await page.getByLabel("Preview and edit").fill(excerpt);
@@ -135,6 +147,10 @@ test("a shared variant, gallery and category lead to a question and staff handof
   await staff.goto("/staff");
   await staff.getByLabel("Local staff key").fill(process.env.STAFF_KEY!);
   await staff.getByRole("button", { name: "Sign in" }).click();
+  await staff
+    .getByRole("navigation", { name: "Staff navigation" })
+    .getByRole("button", { name: "Customer requests", exact: true })
+    .click();
   for (const [text, reply] of [
     [question, "It closes with a tab."],
     [excerpt, "Try the 20 L pack."],
@@ -152,7 +168,9 @@ test("a shared variant, gallery and category lead to a question and staff handof
   await page.getByText("Contact store staff").click();
   await expect(panel.getByText("Try the 20 L pack.")).toBeVisible();
   await page.goto("/?product=ridgeline&variant=summit-large");
-  await page.getByText("Product questions and answers").click();
+  await expect(
+    page.getByRole("heading", { name: "Product questions and answers" }),
+  ).toBeVisible();
   await expect(page.getByText("It closes with a tab.").first()).toBeVisible();
 });
 test("pickup quote shows the discount, ETA, receipt and collection timeline", async ({
@@ -182,6 +200,10 @@ test("pickup quote shows the discount, ETA, receipt and collection timeline", as
   await staff.goto("/staff");
   await staff.getByLabel("Local staff key").fill(process.env.STAFF_KEY!);
   await staff.getByRole("button", { name: "Sign in" }).click();
+  await staff
+    .getByRole("navigation", { name: "Staff navigation" })
+    .getByRole("button", { name: "Orders", exact: true })
+    .click();
   const row = staff.locator("details").filter({
     has: staff.locator("summary").filter({ hasText: order.id.slice(0, 8) }),
   });
@@ -195,8 +217,13 @@ test("pickup quote shows the discount, ETA, receipt and collection timeline", as
   await expect(row).toContainText("collected");
   await page.reload();
   await page.getByRole("link", { name: /^Bag / }).click();
-  await panel.getByText("Order timeline").click();
   await expect(
-    panel.getByText("Collected ·", { exact: false }).last(),
+    panel.getByRole("heading", { name: "Order timeline" }),
+  ).toBeVisible();
+  await expect(
+    panel
+      .locator(".order-timeline [aria-current=step]")
+      .getByText("Collected", { exact: true })
+      .last(),
   ).toBeVisible();
 });

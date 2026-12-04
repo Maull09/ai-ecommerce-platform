@@ -7,6 +7,11 @@ import {
   type Product,
   type Order,
 } from "../../components/client";
+import { StaffLogin } from "../../components/StaffLogin";
+import {
+  StaffWorkspace,
+  type StaffArea,
+} from "../../components/StaffWorkspace";
 import { SaleDesk } from "../../components/SaleDesk";
 import { ActionForm } from "../../components/ActionForm";
 import {
@@ -197,93 +202,108 @@ export default function Staff() {
     } | null>(null),
     [error, setError] = useState("");
   const [filter, setFilter] = useState({ reference: "", status: "" });
-  const [individual, setIndividual] = useState(false);
+  const [area, setArea] = useState<StaffArea>("overview");
+  const [loading, setLoading] = useState(true);
   async function search(next: typeof filter) {
     const state = await api("/shop/staff/state?" + new URLSearchParams(next));
     setFilter(next);
     setData(state);
   }
   const reload = () => search(filter);
+  function openOrder(id: string) {
+    void search({ reference: id, status: "" })
+      .then(() => setArea("orders"))
+      .catch((e) => setError(problem(e)));
+  }
   useEffect(() => {
-    void reload().catch(() => {});
+    void reload()
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
   return (
-    <main className="staff">
-      <a href="/">← Fieldwork Supply</a>
-      <h1>Staff workspace</h1>
-      {error && <p role="alert">{error}</p>}
-      {!data ? (
-        <form
-          className="form"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const credentials = Object.fromEntries(
-              new FormData(e.currentTarget),
-            );
-            try {
-              await api("/shop/staff/login", credentials);
-              setError("");
-              await reload();
-            } catch (e) {
-              setError(problem(e));
-            }
-          }}
-        >
-          <label>
-            <span>
-              <input
-                type="checkbox"
-                checked={individual}
-                onChange={(e) => setIndividual(e.target.checked)}
-              />{" "}
-              Use individual staff account
-            </span>
-          </label>
-          {individual && (
-            <label>
-              Staff login
-              <input name="login" required autoComplete="username" />
-            </label>
-          )}
-          <label>
-            {individual ? "Staff password" : "Local staff key"}
-            <input type="password" name="password" required />
-          </label>
-          <button>Sign in</button>
-        </form>
+    <main className="staff staff-app">
+      {loading ? (
+        <p>Loading workspace…</p>
+      ) : !data ? (
+        <StaffLogin signedIn={reload} />
       ) : (
-        <>
-          <p>
-            Signed in as {data.member.login} · {data.member.role}
-          </p>
-          <ActionForm
-            label="Sign out"
-            action={async () => {
-              await api("/shop/staff/logout", {});
-              setData(null);
-              setFilter({ reference: "", status: "" });
-              setError("");
-            }}
-          />
-          {data.member.role === "manager" && (
+        <StaffWorkspace
+          member={data.member}
+          area={area}
+          select={(next) => {
+            setArea(next);
+            if (next === "overview" && (filter.reference || filter.status))
+              void search({ reference: "", status: "" }).catch((e) =>
+                setError(problem(e)),
+              );
+          }}
+          counts={{
+            orders: data.orders.length,
+            catalog: data.variants.length,
+            support: data.questions.length + data.handoffs.length,
+            promotions: data.promotions.filter((p) => p.active).length,
+          }}
+          signOut={
+            <ActionForm
+              label="Sign out"
+              action={async () => {
+                await api("/shop/staff/logout", {});
+                setData(null);
+                setArea("overview");
+                setFilter({ reference: "", status: "" });
+                setError("");
+              }}
+            />
+          }
+        >
+          {error && <p role="alert">{error}</p>}
+          {area === "overview" && data.member.role !== "catalog" && (
+            <section className="staff-brief">
+              <h2>Latest orders</h2>
+              {!data.orders.length && <p>No orders yet.</p>}
+              {data.orders.slice(0, 5).map((o) => (
+                <button key={o.id} onClick={() => openOrder(o.id)}>
+                  <strong>#{o.id.slice(0, 8)}</strong>
+                  <span className="staff-status">{o.status}</span>
+                  <b>{money(o.summary.total)}</b>
+                </button>
+              ))}
+            </section>
+          )}
+          {area === "overview" && data.member.role !== "fulfillment" && (
+            <section className="staff-brief">
+              <h2>Lowest stock</h2>
+              {!data.variants.length && <p>No variants yet.</p>}
+              {[...data.variants]
+                .sort(
+                  (a, b) =>
+                    a.available - b.available || a.sku.localeCompare(b.sku),
+                )
+                .slice(0, 3)
+                .map((v) => (
+                  <div className="stock-brief" key={v.sku}>
+                    <img src={v.image} alt="" />
+                    <span>
+                      <strong>{v.name}</strong>
+                      <small>{v.sku}</small>
+                    </span>
+                    <b>{v.available} left</b>
+                  </div>
+                ))}
+            </section>
+          )}
+          {area === "team" && data.member.role === "manager" && (
             <ManagerTools member={data.member} />
           )}
-          {data.member.role !== "catalog" && (
+          {area === "queue" && data.member.role !== "catalog" && (
             <WorkQueue
               member={data.member}
               revision={data}
-              findOrder={(id) => {
-                void search({ reference: id, status: "" })
-                  .then(() =>
-                    document.getElementById("fulfillment")?.scrollIntoView(),
-                  )
-                  .catch((e) => setError(problem(e)));
-              }}
+              findOrder={openOrder}
             />
           )}
-          {data.member.role !== "fulfillment" && (
+          {area === "catalog" && data.member.role !== "fulfillment" && (
             <>
-              <h2>Catalog</h2>
               <details>
                 <summary>Create a variant</summary>
                 <VariantForm reload={reload} />
@@ -291,17 +311,26 @@ export default function Staff() {
               {data.variants.map((v) => (
                 <details key={v.sku}>
                   <summary>
-                    {v.name} · {v.sku} · {money(v.cents)} · {v.available}{" "}
-                    available · {v.published ? "Published" : "Draft"}
+                    <span className="inventory-row">
+                      <img loading="lazy" src={v.image} alt="" />
+                      <span>
+                        <strong>{v.name}</strong>
+                        <small>{v.sku}</small>
+                      </span>
+                      <span>{money(v.cents)}</span>
+                      <span>{v.available} available</span>
+                      <span className="staff-status">
+                        {v.published ? "Published" : "Draft"}
+                      </span>
+                    </span>
                   </summary>
                   <VariantForm v={v} reload={reload} />
                 </details>
               ))}
             </>
           )}
-          {data.member.role !== "catalog" && (
+          {area === "orders" && data.member.role !== "catalog" && (
             <>
-              <h2 id="fulfillment">Fulfillment</h2>
               <ActionForm
                 key={filter.reference + filter.status}
                 label="Search orders"
@@ -352,7 +381,11 @@ export default function Staff() {
               {data.orders.map((o) => (
                 <details key={o.id}>
                   <summary>
-                    {o.id.slice(0, 8)} · {o.status} · {money(o.summary.total)}
+                    <span className="order-row">
+                      <strong>#{o.id.slice(0, 8)}</strong>
+                      <span className="staff-status">{o.status}</span>
+                      <b>{money(o.summary.total)}</b>
+                    </span>
                   </summary>
                   <p>
                     {o.delivery.email} · {o.delivery.address}
@@ -461,9 +494,8 @@ export default function Staff() {
               ))}
             </>
           )}
-          {data.member.role !== "fulfillment" && (
+          {area === "promotions" && data.member.role !== "fulfillment" && (
             <>
-              <h2>Promotions</h2>
               <SaleDesk variants={data.variants} />
               <ul>
                 {data.promotions.map((p) => (
@@ -509,9 +541,11 @@ export default function Staff() {
               </details>
             </>
           )}
-          {data.member.role !== "catalog" && (
+          {area === "support" && data.member.role !== "catalog" && (
             <>
-              <h2>Customer requests</h2>
+              {!data.questions.length && !data.handoffs.length && (
+                <p>No customer requests are waiting.</p>
+              )}
               {[
                 ...data.questions.map((q) => ({
                   id: q.id,
@@ -546,13 +580,21 @@ export default function Staff() {
               ))}
             </>
           )}
-          {data.member.role === "manager" && <h2>Shop activity</h2>}
-          {data.metrics.map((m) => (
-            <p key={m.event}>
-              {m.event.replaceAll("_", " ")} · {m.count}
-            </p>
-          ))}
-        </>
+          {area === "activity" &&
+            data.member.role === "manager" &&
+            (data.metrics.length ? (
+              <dl className="staff-metrics">
+                {data.metrics.map((m) => (
+                  <div key={m.event}>
+                    <dt>{m.event.replaceAll("_", " ")}</dt>
+                    <dd>{m.count}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p>No activity recorded yet.</p>
+            ))}
+        </StaffWorkspace>
       )}
     </main>
   );

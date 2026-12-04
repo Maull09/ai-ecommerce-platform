@@ -22,18 +22,25 @@ const credentials = z.object({
     .transform((v) => v.toLowerCase()),
   password: z.string().min(10).max(128),
 });
+export const displayNameInput = z.string().trim().min(1).max(60);
 export const digest = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 export async function account(header: string | undefined) {
   const session = cookie(header, "fw_account");
   if (!session) return null;
   const { rows } = await pool.query(
-    `SELECT c.shopper,c.email,c.verified,c.points FROM customer_sessions s JOIN customers c USING(shopper)
+    `SELECT c.shopper,c.email,c.display_name,c.verified,c.points FROM customer_sessions s JOIN customers c USING(shopper)
      WHERE s.digest=$1 AND s.expires>now()`,
     [digest(session)],
   );
   return rows[0] as
-    | { shopper: string; email: string; verified: boolean; points: number }
+    | {
+        shopper: string;
+        email: string;
+        display_name: string | null;
+        verified: boolean;
+        points: number;
+      }
     | undefined;
 }
 export async function shopper(header: string | undefined) {
@@ -48,6 +55,11 @@ export async function authenticate(
   browser = "Browser",
 ) {
   const { email, password } = credentials.parse(input);
+  const displayName =
+    mode === "register"
+      ? z.object({ displayName: displayNameInput.optional() }).parse(input)
+          .displayName
+      : undefined;
   const existing =
     mode === "login"
       ? (
@@ -73,8 +85,8 @@ export async function authenticate(
     if (mode === "register") {
       await db.query("INSERT INTO guests(id) VALUES($1)", [id]);
       const inserted = await db.query(
-        "INSERT INTO customers VALUES($1,$2,$3) ON CONFLICT(email) DO NOTHING",
-        [id, email, salt + "." + hash.toString("hex")],
+        "INSERT INTO customers(shopper,email,password_hash,display_name) VALUES($1,$2,$3,$4) ON CONFLICT(email) DO NOTHING",
+        [id, email, salt + "." + hash.toString("hex"), displayName ?? null],
       );
       if (!inserted.rowCount)
         throw new ShopError(

@@ -19,14 +19,25 @@ test("a shopper completes a simulated purchase inside the chat panel", async ({
   await expect(page.getByText("Total in USD")).toContainText("$93.45");
   await page.getByRole("button", { name: "Continue to payment" }).click();
   await page.getByRole("button", { name: "Approve payment" }).click();
-  await expect(page.locator(".order")).toContainText("paid");
+  const guide = page.locator("#shopping-guide");
+  await expect(guide.locator(".checkout-receipt")).toContainText("paid");
+  await expect(
+    guide.getByRole("heading", { name: "Recent orders" }),
+  ).toHaveCount(0);
   await page.reload();
   await page.getByRole("link", { name: /^Bag / }).click();
+  await expect(
+    page.getByRole("heading", { name: "Recent orders" }),
+  ).toBeVisible();
   await expect(page.locator(".order")).toContainText("paid");
   const [order] = await (await page.request.get("/shop/orders")).json();
   await page.goto("/staff");
   await page.getByLabel("Local staff key").fill(process.env.STAFF_KEY!);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page
+    .getByRole("navigation", { name: "Staff navigation" })
+    .getByRole("button", { name: "Orders", exact: true })
+    .click();
   await page
     .locator("summary")
     .filter({ hasText: order.id.slice(0, 8) })
@@ -42,18 +53,21 @@ test("a shopper completes a simulated purchase inside the chat panel", async ({
   ).toContainText("shipped");
   let shipmentId = "";
   await expect
-    .poll(async () => {
-      const mail = await (
-        await page.request.get("http://127.0.0.1:58025/api/v1/search", {
-          params: { query: "to:" + recipient },
-        })
-      ).json();
-      shipmentId =
-        mail.messages.find(
-          (m: { Subject: string }) => m.Subject === "Your gear has shipped",
-        )?.ID ?? "";
-      return Boolean(shipmentId);
-    })
+    .poll(
+      async () => {
+        const mail = await (
+          await page.request.get("http://127.0.0.1:58025/api/v1/search", {
+            params: { query: "to:" + recipient },
+          })
+        ).json();
+        shipmentId =
+          mail.messages.find(
+            (m: { Subject: string }) => m.Subject === "Your gear has shipped",
+          )?.ID ?? "";
+        return Boolean(shipmentId);
+      },
+      { timeout: 25000 },
+    )
     .toBe(true);
   const shipment = await (
     await page.request.get(
