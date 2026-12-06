@@ -10,9 +10,17 @@ Fieldwork Supply is the outdoor gear store built on the platform. Follow a pack 
 
 The store also serves as a system design lab. You can trace the same order across services, race concurrent checkouts for the last unit, or measure catalog search latency with 100,000 synthetic variants.
 
-[Product tour](#product-tour) · [Try a purchase](#try-a-purchase) · [Run locally](#run-locally) · [Architecture](#architecture) · [Tests and scale experiments](#tests-and-scale-experiments)
+[Video demos](#video-demos) · [Product tour](#product-tour) · [Try a purchase](#try-a-purchase) · [Run locally](#run-locally) · [Architecture](#architecture) · [Tests and scale experiments](#tests-and-scale-experiments)
 
 ![Fieldwork Supply storefront with the alpine ridge hero, shop navigation, and featured sale items](docs/images/product/storefront.jpg)
+
+## Video demos
+
+| Standard checkout · 40 seconds | AI-assisted checkout · 38 seconds |
+| --- | --- |
+| [![Standard checkout video preview showing the Ember Camp Mug product page](docs/demos/checkout.jpg)](docs/demos/checkout.mp4) | [![AI checkout video preview showing a Ridgeline Rolltop recommendation in chat](docs/demos/ai-checkout.jpg)](docs/demos/ai-checkout.mp4) |
+| Browse the catalog, add a mug to the bag, review the total, and approve a simulated payment. | Ask for a waterproof pack, add the recommended Ridgeline to the bag, and complete simulated checkout in chat. The assistant uses demo responses for this recording. |
+| [Open checkout video (MP4)](docs/demos/checkout.mp4) | [Open AI checkout video (MP4)](docs/demos/ai-checkout.mp4) |
 
 ## Product tour
 
