@@ -1,104 +1,247 @@
-# AI E-commerce Platform with Ollama and MCP
+# AI E-commerce Platform
 
-This local AI e-commerce platform lets shoppers find products, compare variants, and check out through a conversational shopping assistant. For example, ask **“Find me a bottle under $30.”** The assistant searches the catalog, shows matching bottles with photos and prices, and can add the size you choose to the same bag you use on the storefront.
+**Local-first agentic commerce with Ollama, MCP, and transactional checkout.**
 
-Ollama runs the language model on your machine. Through the **Model Context Protocol (MCP)**, the assistant calls the store’s search, cart, and checkout tools. The commerce service checks inventory and calculates the quote. The shopper reviews the total and approves a simulated payment in chat.
+An end-to-end e-commerce system that enables shoppers to discover, compare, and purchase products through a conventional storefront or an AI shopping assistant. Both interfaces share the same catalog, cart, inventory, and order state.
 
-## Fieldwork Supply
+Built around Fieldwork Supply, an outdoor gear storefront, the project explores how tool-calling language models can interact with deterministic commerce services without delegating pricing, inventory, or payment authority to the model.
 
-Fieldwork Supply is the outdoor gear store built on the platform. Follow a pack from its product page to pickup at one of two counters, then open the staff workspace to see how the order is fulfilled. Receipts and tracking notices arrive in a local inbox.
+[Product](#product-overview) · [Demo](#product-demo) · [Architecture](#system-architecture) · [Benchmarks](#performance--evaluation) · [Setup](#getting-started) · [Technical documentation](https://github.com/Maull09/ai-ecommerce-platform/blob/main/docs/ARCHITECTURE.md)
 
-The store also serves as a system design lab. You can trace the same order across services, race concurrent checkouts for the last unit, or measure catalog search latency with 100,000 synthetic variants.
+![Fieldwork Supply storefront showing the outdoor-gear catalog and featured offers](docs/images/product/storefront.jpg)
 
-[Video demos](#video-demos) · [Product tour](#product-tour) · [Try a purchase](#try-a-purchase) · [Run locally](#run-locally) · [Architecture](#architecture) · [Tests and scale experiments](#tests-and-scale-experiments)
+## Product Overview
 
-![Fieldwork Supply storefront with the alpine ridge hero, shop navigation, and featured sale items](docs/images/product/storefront.jpg)
+### Problem and product hypothesis
 
-## Video demos
+Outdoor gear shoppers need to compare technical attributes, prices, and availability before choosing a variant. Conventional filters work well when shoppers know the specifications they need, but natural-language requests such as “a waterproof backpack under $100 that fits my laptop” can be harder to express through filters alone.
 
-| Standard checkout · 40 seconds | AI-assisted checkout · 38 seconds |
+Fieldwork Supply explores whether conversational discovery can reduce that friction while preserving the reliability and control of a conventional storefront. Shoppers can use the assistant alongside the existing catalog and checkout. The hypothesis remains untested with customers.
+
+### Target users and value proposition
+
+| User | Need | Product response |
+| --- | --- | --- |
+| Goal-oriented shopper | Find gear matching a budget and intended use | Natural-language search and grounded product cards |
+| Comparison shopper | Understand differences between sizes and variants | Side-by-side specifications, price and stock |
+| Returning customer | Resume shopping and manage orders | Shared cart, account history, saved addresses and tracking |
+| Store operator | Maintain accurate stock and fulfill orders | Role-based catalog, fulfillment and manager workspace |
+
+### Product scope
+
+The local implementation covers one merchant, physical outdoor gear, USD pricing, two pickup counters, shipping, and simulated payments. The seeded catalog contains **23 product models and 49 variants**. The core product journey is discovery → comparison → purchase → fulfillment → support.
+
+## Product Experience
+
+### 1. Discover and compare
+
+Shoppers can browse categories, combine filters, search by keyword or intended use, and compare up to three variants in the same category. Product cards show prices, stock, and specifications. Variant-specific links preserve the selected configuration.
+
+![Ridgeline Rolltop product detail, including its selected 28 L variant and availability](docs/images/product/ridgeline.jpg)
+
+![Side-by-side comparison of the 20 L and 28 L Ridgeline Rolltop variants](docs/images/product/compare.jpg)
+
+### 2. Shop with the AI field guide
+
+The assistant translates natural-language requests into catalog tool calls. Results include actual product images, prices and selectable variants. Shoppers can add items from chat and continue in the conventional storefront without losing cart state. If a question remains unresolved, the shopper can edit an excerpt before sending it to staff.
+
+![Field guide comparing two Mesa Canteen sizes using catalog photos and prices](docs/images/product/field-guide.png)
+
+### 3. Review and purchase
+
+The shared bag supports shipping, pickup, promotions, loyalty points and gift wrapping. Commerce calculates the quote. The shopper reviews it and explicitly approves simulated payment. The shopper can resume a delayed purchase or retry a declined payment.
+
+![Shared cart with a Ridgeline Rolltop, delivery choices, and quote review](docs/images/product/bag.jpg)
+
+### 4. Manage orders and accounts
+
+Guests can purchase without registering. Accounts provide saved addresses, order history, wishlists, reviews and loyalty points. Private tracking links and support tickets connect shoppers to fulfillment and assistance.
+
+![Fictional shopper account with order history, loyalty points, and saved addresses](docs/images/product/account.jpg)
+
+### 5. Operate the store
+
+Catalog staff manage variants, prices and stock. Fulfillment staff process shipments, pickups and assigned tickets. Managers administer roles, inspect audit history and issue simulated refunds. Receipts and tracking notices are delivered to the local Mailpit inbox.
+
+![Staff workspace overview with order statuses and low-stock variants](docs/images/product/staff.jpg)
+
+## Product Decisions & Success Criteria
+
+| Decision | Product rationale | Engineering implication |
+| --- | --- | --- |
+| Keep both shopping channels | Preserve familiar browsing and a fallback when AI is unavailable | Shared commerce modules and cart state |
+| Ground recommendations in catalog data | Avoid presenting invented prices or unsupported specifications | Scoped MCP tools and structured product results |
+| Require explicit payment approval | Keep purchase decisions under shopper control | Server-calculated quotes and trusted payment UI |
+| Include staff workflows | Cover the complete order lifecycle, not only conversion | Role-based operations and order state transitions |
+| Use local inference and simulated payments | Enable repeatable development without real transactions | Ollama, local simulator and seeded fixtures |
+
+### Proposed product metrics
+
+These are proposed measures for future product evaluation.
+
+| Metric | Definition |
 | --- | --- |
-| [![Standard checkout video preview showing the Ember Camp Mug product page](docs/demos/checkout.jpg)](docs/demos/checkout.mp4) | [![AI checkout video preview showing a Ridgeline Rolltop recommendation in chat](docs/demos/ai-checkout.jpg)](docs/demos/ai-checkout.mp4) |
-| Browse the catalog, add a mug to the bag, review the total, and approve a simulated payment. | Ask for a waterproof pack, add the recommended Ridgeline to the bag, and complete simulated checkout in chat. The assistant uses demo responses for this recording. |
-| [Open checkout video (MP4)](docs/demos/checkout.mp4) | [Open AI checkout video (MP4)](docs/demos/ai-checkout.mp4) |
+| Discovery success | Share of discovery sessions that produce a relevant product selection |
+| Assistant task completion | Share of evaluated shopping tasks completed with the correct variant and quantity |
+| Checkout conversion | Paid simulated orders divided by checkout starts |
+| Time to purchase | Elapsed time from discovery start to payment approval, compared across channels |
+| Fulfillment completion | Share of paid orders reaching collected or delivered status |
+| Reliability guardrails | Incorrect tool actions, oversells, duplicate payment effects and failed order transitions |
 
-## Product tour
+The repository documents technical validation and a live-model purchase, but does not establish conversion uplift, user satisfaction or product-market fit.
 
-### Browse and compare gear
+## Product Demo
 
-The seeded catalog has **23 models and 49 variants**. The home page opens with flash sales and discounts, followed by popular gear ranked by paid units, bundles, the shopping chat, and individual items. Product cards show price, rating, review count, and units sold. Flash sales count down to the actual end of the offer. Adding a bundle checks stock for all the pieces together.
-
-Search by name or category, sort by price, and combine filters such as capacity, laptop fit, waterproofing, and stock. Search for `dlta` to see both the suggested spelling and the Delta Camp Towel while keeping the original query. With semantic search enabled, try “carrying a laptop on a rainy commute.”
-
-On a product page, switch size or color to see that variant’s price and availability. Zoom the gallery, check dimensions or a pack’s torso fit, read verified reviews, or ask staff a question about the selected variant. Copying the product link preserves that selection.
-
-![Ridgeline Rolltop purchase panel with the 28 L variant selected, its price, gallery thumbnails, and availability](docs/images/product/ridgeline.jpg)
-
-The comparison page holds up to three variants in the same category. You can add a variant there or start from a product page. For the two Ridgeline packs below, the extra eight liters also change the price and the laptop sleeve size.
-
-![Side-by-side comparison of the 20 L and 28 L Ridgeline packs, showing photos, prices, laptop fit, and stock](docs/images/product/compare.jpg)
-
-### Shop with the AI field guide
-
-Type directly into the home page chat. Ollama interprets the request. The chat host calls shopper-scoped tools through the **Model Context Protocol (MCP)** to search the catalog, read or change the bag, request a checkout quote, or look up order status. A catalog match becomes a product card with its photo, price, specifications, and variant selector. Changing the selector updates the card’s specifications and price. Following the card opens that exact variant.
-
-Replies support Markdown lists and comparison tables. Chat and storefront share the same bag, so you can start a purchase in one and finish in the other. The shopper reviews the server-calculated total and approves payment in the simulator. If the guide cannot resolve a question, the shopper can edit the excerpt sent to staff.
-
-![Local AI guide comparing Mesa Canteen sizes and prices, with a catalog photo and a selectable variant in the reply](docs/images/product/field-guide.png)
-
-### Check out, collect, or ship
-
-The bag pairs quantities and line prices with delivery options. Choose standard or express shipping, or free pickup at Downtown or Trailhead. The estimate accounts for destination and preorder release dates. Apply a promotion or loyalty points, add gift wrapping and a message, then review the itemized USD quote.
-
-![Shopping bag containing one 28 L Ridgeline Rolltop alongside delivery details, shipping, gift wrapping, promotion code, and the review button](docs/images/product/bag.jpg)
-
-After approval, the worker sends a receipt with a private tracking link to Mailpit. A shipped order progresses through shipment and delivery. A pickup order progresses through ready for pickup and collection. The dedicated bag page shows order history, timelines, and support tickets. Checkout inside chat shows the status of the current transaction.
-
-### Manage an account
-
-Guests can purchase directly. Signing in brings the guest bag into the account and makes past orders, saved addresses, loyalty points, and chat history available across browsers. The sample account below belongs to Mira, a fictional shopper with a purchase history.
-
-![Mira’s demo account showing her loyalty balance, order history, profile controls, and address book](docs/images/product/account.jpg)
-
-| Area | What a shopper can do |
+| Standard checkout | AI-assisted checkout |
 | --- | --- |
-| Profile and access | Set a display name, verify an email address, change or reset a password, and revoke other browser sessions. Verification and password-reset links arrive in Mailpit. |
-| Addresses and wishlists | Label a default delivery address, save specific variants, share a read-only wishlist, revoke the link, or request a one-time restock email. |
-| Orders and reviews | Buy available items again at current prices, follow a support ticket, or rate a purchased product. Readers can sort reviews and filter by star rating. |
-| Promotions and loyalty | Try `TRAIL10` for 10% off merchandise. Earn one point per whole dollar of eligible paid merchandise and redeem points at one cent each. Refunds reverse the relevant points. |
+| [![Standard checkout](docs/demos/checkout.jpg)](https://github.com/Maull09/ai-ecommerce-platform/blob/main/docs/demos/checkout.mp4) | [![AI checkout](docs/demos/ai-checkout.jpg)](https://github.com/Maull09/ai-ecommerce-platform/blob/main/docs/demos/ai-checkout.mp4) |
+| [Watch demo (40s)](https://github.com/Maull09/ai-ecommerce-platform/blob/main/docs/demos/checkout.mp4) | [Watch demo (38s)](https://github.com/Maull09/ai-ecommerce-platform/blob/main/docs/demos/ai-checkout.mp4) |
 
-### Operate the store
+The AI video uses deterministic demo responses. A separate live-model test exercises the actual Ollama and MCP integration.
 
-Open the staff workspace directly at `/staff`. Its overview surfaces recent orders, customer requests, catalog variants, active codes, and low-stock gear. Staff can follow a customer question through to a reply, or a paid order through to fulfillment.
+## Key Engineering Highlights
 
-![Staff Overview with its task navigation, recent order statuses, customer-request count, and low-stock variants](docs/images/product/staff.jpg)
+- **Agentic commerce:** local LLM inference with shopper-scoped Model Context Protocol (MCP) tools for catalog search, cart updates, checkout quotes, and order tracking.
+- **Shared business logic:** storefront HTTP routes and MCP tools invoke the same commerce modules.
+- **Transactional checkout:** versioned carts, expiring quotes, deterministic pricing, and atomic inventory reservation using PostgreSQL.
+- **Payment reliability:** signed payment events, idempotent processing, reconciliation, and asynchronous notification delivery.
+- **Performance evaluation:** local catalog load experiments with 100,000 synthetic variants, concurrent checkout scenarios, and live-model purchase validation.
 
-| Role | Daily work |
+## System Architecture
+
+The system uses a modular commerce backend with separate chat, payment simulator, and background worker processes. Inference and checkout have different resource requirements and can be measured independently.
+
+```mermaid
+flowchart LR
+    U[Shopper] --> W[Next.js storefront]
+    S[Staff] --> W
+    W -->|HTTP| A[Fastify commerce API]
+    W --> H[Chat host / MCP client]
+    H <-->|Inference| L[Ollama]
+    H -->|Scoped tools| M[MCP server]
+    A --> C[Shared commerce modules]
+    M --> C
+    C --> D[(PostgreSQL)]
+    C -->|Payment session| P[Payment simulator]
+    W -->|Explicit approval| P
+    P -->|Signed event| A
+    D --> B[Background worker]
+    B -->|Reconciliation| P
+    B --> E[Mailpit]
+```
+
+| Component | Responsibility |
 | --- | --- |
-| Catalog | Create draft variants, upload photos, publish gear, adjust stock by counter, and schedule discounts or flash sales. Each flash sale has an end time. |
-| Fulfillment | Find an order by reference or status, record shipping and tracking, mark pickups ready or collected, prepare a price-free gift slip, and work assigned orders and tickets. |
-| Manager | Access both work areas, manage named staff accounts and roles, inspect shop activity and audit history, and issue full simulated refunds. Changing a staff member’s role revokes their active sessions. |
+| Web | Storefront, account, chat UI, checkout, and staff workspace |
+| Commerce API / MCP | Catalog, cart, pricing, inventory, orders, and scoped tool execution |
+| Chat host | Ollama conversation loop, MCP client, streamed replies |
+| PostgreSQL | Commerce state, reservations, payment records, and notification jobs |
+| Payment simulator | Approval, decline, delayed settlement, and signed events |
+| Worker | Payment reconciliation, reservation expiry, and email retries |
 
-The screenshots use local demonstration data. Stock, offer timers, and dashboard counts change as you shop. The [feature checklist for the pictured version](https://github.com/Maull09/ai-ecommerce-platform/blob/ed4027062591e526784f3582edc8f179f292292b/todo.md) tracks implemented features and suggested improvements.
+## AI Agent & MCP Workflow
 
-## Try a purchase
+```mermaid
+sequenceDiagram
+    actor U as Shopper
+    participant H as Chat host
+    participant L as Ollama
+    participant M as MCP / Commerce
+    U->>H: Find a waterproof backpack under $100
+    H->>L: Prompt and tool schemas
+    L-->>H: search_products
+    H->>M: Scoped catalog query
+    M-->>H: Matching variants and prices
+    H->>L: Tool results
+    H-->>U: Product recommendations
+    U->>H: Add selected variant
+    H->>M: set_cart_item (via model tool call)
+    M-->>H: Updated cart
+    U->>H: Request checkout
+    H->>M: quote_checkout (via model tool call)
+    M-->>H: Server-calculated quote
+    H-->>U: Review total and payment controls
+```
 
-1. Ask the field guide **“Find the Mesa Canteen and compare its sizes.”** Select a size in the result card to inspect how its specifications and price change.
-2. Ask **“Add one 750 ml Mesa Canteen to my bag.”** Open **View bag and checkout** and check the variant and quantity. You can also open Bag from the header.
-3. Enter fictional delivery details and choose **Review total**. At the seeded $29 price, one 750 ml canteen with standard delivery totals $35.45, including $5 shipping and $1.45 demo tax. Switch to pickup and the same bag totals $30.45 before any promotion, points, or gift wrapping. Select **Continue to payment** and approve the simulated payment.
-4. Open Mailpit for the receipt. Use the order reference in the staff workspace to record shipment or mark the pickup ready. Reopen the private tracking link to see the new status.
+| MCP tool | Purpose |
+| --- | --- |
+| `search_products` | Retrieve catalog matches using shopper constraints |
+| `set_cart_item` | Update the selected variant and quantity |
+| `quote_checkout` | Retrieve authoritative checkout terms |
+| `get_order_status` | Retrieve authorized order and tracking information |
 
-To explore recovery, repeat the flow with a decline or an eight-second delay. A pending order can reopen its payment session. Standard shipping is $5, waived at a $75 merchandise subtotal. Express shipping is $12, demo merchandise tax is 5%, and optional gift wrapping is $4 per order.
+The table shows four tools used in the purchase example.
 
-## Run locally
+The model interprets intent and requests tools. Commerce validates ownership, inventory, prices, and state transitions. Private delivery details are submitted directly to commerce. The shopper explicitly approves payment through the simulator controls.
 
-Use Node.js 22.17 or newer, pnpm 10, and Docker Compose v2. The screenshots and walkthrough use [revision ed40270](https://github.com/Maull09/ai-ecommerce-platform/tree/ed4027062591e526784f3582edc8f179f292292b). For an exact reproduction, use the following commands in a fresh checkout.
+## Engineering Decisions
+
+| Decision | Rationale |
+| --- | --- |
+| Shared commerce modules | Avoid inconsistent business rules across chat and storefront |
+| Cart versioning | Detect conflicting cart updates |
+| Ten-minute checkout quotes | Provide reviewable terms while requiring revalidation at checkout |
+| Consistent row-lock ordering and atomic reservations | Protect contested inventory and multi-item checkout |
+| Idempotent payment processing | Prevent duplicate effects from replayed events |
+| Transactional outbox and worker | Separate notification delivery from committed order transitions |
+| Separate inference process | Isolate model latency and concurrency from transactional work |
+| Scoped MCP authorization | Restrict tools to the authenticated shopper's resources |
+
+## Performance & Evaluation
+
+### Catalog load testing
+
+Recorded December 1, 2026, on an AMD Ryzen 5 5600H (12 logical CPUs, approximately 15.4 GiB RAM), using k6 and an isolated PostgreSQL schema containing four store variants and 100,000 synthetic variants.
+
+| Target rate | Duration | Completed requests | p95 latency | HTTP failures | Dropped iterations |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 250 req/s | 30 min | 449,770 | 4.50 ms | 0 | 230 |
+| 463 req/s | 60 sec | 27,780 | 6.93 ms | 0 | 0 |
+
+The 30-minute run missed the zero-dropped-iterations criterion. The shorter repeat met its recorded thresholds after preallocating more virtual users. These measurements cover catalog reads only.
+
+### Live-model evaluation
+
+One recorded purchase run using Ollama 0.40.19 and `qwen3:1.7b` on the same CPU:
+
+| Turn | Observed latency |
+| --- | ---: |
+| Product discovery | 10.0 s |
+| Cart update | 2.6 s |
+| Checkout quote | 2.3 s |
+
+The first turn produced its first visible event after 5.3 s. The run verified a simulated paid order totaling $93.45. The observations come from a single run. Statistical latency and tool-selection accuracy remain unmeasured.
+
+### Concurrency and capacity assumptions
+
+The integration suite includes 100 concurrent checkout attempts for one remaining unit, quote repricing, ownership checks, and replayed payment notifications.
+
+The architecture exercise assumes one million monthly active shoppers and models a peak of 463 interactive commerce requests/s. The figures describe a modeled design workload. Production capacity remains unmeasured.
+
+See [architecture and measurement notes](https://github.com/Maull09/ai-ecommerce-platform/blob/main/docs/ARCHITECTURE.md) for workload assumptions, thresholds, and detailed flows.
+
+## Technology Stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | Next.js, React, TypeScript |
+| Backend | Node.js, Fastify, TypeScript |
+| AI | Ollama, Qwen3, MCP TypeScript SDK |
+| Database | PostgreSQL 16 |
+| Infrastructure | Docker Compose, pnpm workspaces |
+| Testing and observability | k6, browser and integration tests, optional OpenTelemetry and Grafana |
+| Development email | Mailpit |
+
+## Getting Started
+
+Requirements: Node.js 22.17+, pnpm 10, Docker Compose v2.
+
+The following commands reproduce the documented demo revision. For the latest code, omit the detached checkout and consult the current repository configuration.
 
 ```sh
 git clone https://github.com/Maull09/ai-ecommerce-platform.git
 cd ai-ecommerce-platform
 git switch --detach ed4027062591e526784f3582edc8f179f292292b
-
 pnpm install --frozen-lockfile
 pnpm run setup
 docker compose up -d --wait db mail ollama
@@ -107,59 +250,97 @@ pnpm db:demo
 pnpm dev
 ```
 
-Setup creates a local `.env` with generated keys and preserves an existing file. The first run downloads dependencies, container images, and model weights. Use `pnpm db` for the catalog alone. `pnpm db:demo` also adds 12 fictional shoppers, 13 historical orders, saved addresses, reviews, and staff requests. Re-running the demo seed preserves later edits.
+Setup generates local keys in `.env` and preserves an existing file. The demo seed adds fictional shoppers, historical orders, reviews, and staff requests. Use `pnpm db` for catalog-only seeding.
 
-| Open locally | How to use it |
+| Service | Local URL |
 | --- | --- |
-| [Storefront](http://127.0.0.1:3100) | Browse as a guest or sign in at [Account](http://127.0.0.1:3100/account). Use the exact loopback address for cookie and origin checks. |
-| [Staff workspace](http://127.0.0.1:3100/staff) | Use the generated `STAFF_KEY` from your local `.env` for the bootstrap manager. Create named staff logins in the workspace. |
-| [Mailpit](http://127.0.0.1:58025) | Inspect receipts, tracking notices, verification links, password resets, and restock alerts. |
+| Storefront | http://127.0.0.1:3100 |
+| Account | http://127.0.0.1:3100/account |
+| Staff | http://127.0.0.1:3100/staff |
+| Mailpit | http://127.0.0.1:58025 |
 
-The demo customer password is `Fieldwork-Demo-Only`. Sign in as `mira@fieldwork.example.test` to explore orders, two saved addresses, and points. Try `bayu@fieldwork.example.test` for a shipped order, `nia@fieldwork.example.test` for email verification, or `dimas@fieldwork.example.test` for a collected order and staff conversation.
+Use the exact loopback address for cookie and origin checks. Sign in with the fictional demo account `mira@fieldwork.example.test` and password `Fieldwork-Demo-Only`. For the bootstrap staff manager, use the generated `STAFF_KEY` from your local `.env`.
 
-**Optional semantic search.** Run `docker compose exec ollama ollama pull all-minilm`, then enable **Search by intended use** in the catalog filters. The first search builds missing catalog embeddings and caches them in PostgreSQL. Keyword search works independently of Ollama. To try a different tool-capable chat model, download it and set `OLLAMA_MODEL` in `.env`.
+Optional semantic search:
 
-If pnpm is unavailable on PATH, use `npm exec --yes --package=pnpm@10.30.3 -- pnpm install --frozen-lockfile`. The root scripts also run through npm. Press Ctrl+C to stop the application processes, then run `docker compose stop` to stop infrastructure while retaining the database and model volumes.
-
-## Architecture
-
-| Component | Technology and responsibility | Local port |
-| --- | --- | --- |
-| Storefront and staff workspace | Next.js, React, and TypeScript. The web server proxies browser requests to the backends. | 3100 |
-| Commerce API and MCP server | Fastify and the MCP SDK. HTTP routes and shopper-scoped tools call the same commerce modules. | 3101 |
-| Chat host | Node.js MCP client that sends prompts to Ollama, executes tool calls, and streams replies. | 3102 |
-| Payment simulator | Records test decisions and sends signed payment events to commerce. | 3103 |
-| Database and worker | PostgreSQL 16 stores commerce records. A separate Node.js worker reconciles payment attempts and retries email jobs. | 55432 for PostgreSQL |
-| Model and inbox | Ollama runs the chat and embedding models. Mailpit captures development email. | 11435 for Ollama, 51025 for SMTP, 58025 for the inbox |
-
-A **cart version** protects concurrent edits from overwriting one another. A **ten-minute quote** gives the shopper a total to review. At checkout, commerce rechecks prices, locks the relevant variants in a consistent order, and reserves the full order in a single database transaction. A decline releases the reserved inventory. The payment handler can receive the same signed event twice and still apply its effect once. The worker retries email separately so a mail failure does not undo a paid order.
-
-### Repository map
-
-```text
-apps/web/               Storefront, account, chat UI, and staff workspace
-apps/api/               HTTP endpoints and shopper-scoped MCP server
-apps/chat/              Ollama conversation loop and MCP client
-apps/worker/            Payment reconciliation and email delivery
-packages/commerce/      Catalog, cart, pricing, checkout, and order rules
-packages/db/            PostgreSQL migrations and catalog seed
-dev/payment-simulator/  Local payment service
-scripts/                Setup, demo shoppers, and benchmark orchestration
-tests/                  Integration, browser, live-model, and load scenarios
-docs/                   Architecture, measurements, and product screenshots
+```sh
+docker compose exec ollama ollama pull all-minilm
 ```
 
-## Tests and scale experiments
+Enable **Search by intended use** in catalog filters. Keyword search does not require Ollama. To stop the application, press Ctrl+C and run `docker compose stop`.
 
-The design exercise assumes **one million monthly active shoppers**. To study that workload locally, catalog reads, chat inference, and checkout contention are measured separately. In one recorded catalog run, k6 completed **27,780 requests in 60 seconds** against a dataset with 100,000 synthetic variants. At 463 requests per second, p95 latency was 6.93 ms, with zero HTTP failures or missed iterations. The longer 250/s run missed 230 scheduled iterations. The architecture notes give the hardware, workload mix, thresholds, and separate live-model timings. [Read the measurements and flow diagrams](docs/ARCHITECTURE.md)
+### Try a purchase
 
-| Check | Command | What it exercises |
-| --- | --- | --- |
-| Types and build | `pnpm typecheck` and `pnpm build` | TypeScript and the Next.js production build. |
-| Commerce integration | `pnpm test` | An isolated schema in the configured database. Tests include 100 shoppers racing for one unit, quote repricing, order ownership, and replayed payment notifications. |
-| Browser journeys | `pnpm e2e` | Real pages against the running stack, including chat with a deterministic model fixture. Requires Chrome, or set `PLAYWRIGHT_CHANNEL=msedge` for Edge. Purchases consume demo inventory. |
-| Live AI purchase | `node tests/live/shopping.mjs` | Runs the configured Ollama model, calls MCP tools, approves a simulated payment, and writes timings and tool choices to `.local/live-model.json`. |
-| Catalog smoke load | `docker compose --profile load run --rm k6` | Exercises the running storefront endpoint using k6. For a native k6 run, use `k6 run -e BASE_URL=http://127.0.0.1:3101 tests/load/catalog.js`. |
-| Isolated catalog benchmark | `node scripts/benchmark.mjs` | Creates a temporary schema, seeds 100,000 synthetic variants, and runs a ramp and soak on port 3111. The default hold is 30 minutes. Set `BENCH_HOLD=60s` for a shorter run. |
+1. Ask the assistant to find the Mesa Canteen and compare its sizes.
+2. Add one 750 ml variant to the shared bag.
+3. Enter fictional delivery details, review the server-calculated total, and approve simulated payment.
+4. Inspect the receipt in Mailpit and update fulfillment in the staff workspace.
+5. Repeat with a declined or delayed payment to explore recovery.
 
-For repeatable chat load, start `node tests/load/ollama-fixture.mjs`, set `OLLAMA_URL=http://127.0.0.1:11436` for the chat process, restart it, and run `k6 run tests/load/chat.js`. Restore the configured Ollama URL afterward. For local Grafana charts, start `docker compose --profile observe up -d observe`, then run `docker compose --profile load run --rm k6 run -o opentelemetry /suite/catalog.js`. [Open local Grafana](http://127.0.0.1:53000)
+## Repository Structure
+
+```text
+apps/web/               Storefront, account, chat UI, staff workspace
+apps/api/               HTTP API and shopper-scoped MCP server
+apps/chat/              Ollama conversation loop and MCP client
+apps/worker/            Payment reconciliation and email delivery
+packages/commerce/      Shared commerce business rules
+packages/db/            Database migrations and seed data
+dev/payment-simulator/  Local simulated payment service
+scripts/                Setup and benchmark orchestration
+tests/                  Integration, browser, live-model, and load scenarios
+docs/                   Architecture, measurements, and media
+```
+
+## Testing & Validation
+
+| Check | Command |
+| --- | --- |
+| Type checking | `pnpm typecheck` |
+| Build | `pnpm build` |
+| Commerce integration | `pnpm test` |
+| Browser journeys | `pnpm e2e` |
+| Live AI purchase | `node tests/live/shopping.mjs` |
+| Catalog smoke load | `docker compose --profile load run --rm k6` |
+| Isolated catalog benchmark | `node scripts/benchmark.mjs` |
+
+Browser tests require a running stack and Chrome (or `PLAYWRIGHT_CHANNEL=msedge` for Edge). Live-model tests require Ollama. The isolated benchmark seeds a temporary schema; set `BENCH_HOLD=60s` for a shorter hold.
+
+For repeatable chat load, run `node tests/load/ollama-fixture.mjs`, set `OLLAMA_URL=http://127.0.0.1:11436` for the chat process, restart it, and run `k6 run tests/load/chat.js`. Restore the original model URL afterward.
+
+Optional local observability:
+
+```sh
+docker compose --profile observe up -d observe
+docker compose --profile load run --rm k6 run -o opentelemetry /suite/catalog.js
+```
+
+Grafana: http://127.0.0.1:53000
+
+## Limitations
+
+- The documented environment runs locally.
+- The payment simulator handles test approvals, declines, and delayed settlement.
+- Shipping, tax, fulfillment locations, and customer data are demonstration fixtures.
+- Catalog benchmarks do not establish end-to-end production capacity or semantic-search performance.
+- Live-model latency is hardware-dependent; more samples are needed to characterize p95 and tool-selection reliability.
+
+## Technical Documentation
+
+- [Architecture, workload model, and evaluation](https://github.com/Maull09/ai-ecommerce-platform/blob/main/docs/ARCHITECTURE.md)
+- [Feature checklist for the documented demo revision](https://github.com/Maull09/ai-ecommerce-platform/blob/ed4027062591e526784f3582edc8f179f292292b/todo.md)
+- [Documented demo revision](https://github.com/Maull09/ai-ecommerce-platform/tree/ed4027062591e526784f3582edc8f179f292292b)
+
+## Contributions
+
+Maull09 [built the initial local platform](https://github.com/Maull09/ai-ecommerce-platform/commit/a722dd7), [added customer accounts, catalog discovery, and fulfillment](https://github.com/Maull09/ai-ecommerce-platform/commit/769dc56), and [extended the store with wishlists, gifting, and location-aware staff operations](https://github.com/Maull09/ai-ecommerce-platform/commit/f1b3bde).
+
+## License
+
+The source is publicly viewable. This repository does not declare a project-wide open-source license.
+
+## Author
+
+**Mohamad Maulana Firdaus Ramadhan**
+
+[Portfolio](https://maulanafirdaus.tech) · [GitHub](https://github.com/Maull09) · [LinkedIn](https://id.linkedin.com/in/mohamad-maulana-firdaus-ramadhan)
