@@ -337,7 +337,9 @@ Maull09 [built the initial local platform](https://github.com/Maull09/ai-ecommer
 
 ## License
 
-The source is publicly viewable. This repository does not declare a project-wide open-source license.
+The project code and documentation are available under the [MIT License](LICENSE).
+
+Third-party assets and dependencies remain subject to their respective licenses.
 
 ## Author
 
